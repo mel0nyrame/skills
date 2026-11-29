@@ -139,7 +139,7 @@ def operation_id(value):
     return value
 
 
-def git(root, *arguments, input=None, check=True):
+def git(root, *arguments, input=None, check=True, timeout=None):
     executable = shutil.which('git')
     if not executable:
         raise KnowledgeError('Git is unavailable; retain drafts, no software was installed')
@@ -151,7 +151,7 @@ def git(root, *arguments, input=None, check=True):
                '-c', 'core.fsmonitor=false', '-c', 'commit.gpgsign=false',
                '-c', 'gc.auto=0', '-c', 'maintenance.auto=false',
                '-c', 'user.name=Recap', '-c', 'user.email=recap@localhost', *arguments]
-    result = subprocess.run(command, input=input, capture_output=True, env=environment)
+    result = subprocess.run(command, input=input, capture_output=True, env=environment, timeout=timeout)
     if check and result.returncode:
         raise KnowledgeError(f'Git {arguments[0]} failed: {result.stderr.decode(errors="replace").strip()}')
     return result

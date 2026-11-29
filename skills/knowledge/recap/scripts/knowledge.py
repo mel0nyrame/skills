@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 from urllib.parse import unquote, urlsplit
 import documents
 import storage
+import sync as github_sync
 import workflow
 from storage import (KnowledgeError, atomic_write, assert_clean, assert_no_pending,
                      digest, git, git_text, head, load_json, locked, private_mkdir, revision, safe_path)
@@ -476,6 +477,8 @@ def main(argv=None):
         if name == 'cleanup':
             p.add_argument('--temp', action='store_true',
                            help='Also remove this operation temporary area; refuse preserved files and symlinks')
+            p.add_argument('--sync', action='store_true', help='After verified cleanup, synchronize the exact publication')
+    sub.add_parser('sync', help='Retry synchronization of the current formal Git history to private GitHub')
     for name in ['revise', 'resolve', 'review', 'approve']:
         p = sub.add_parser(name)
         p.add_argument('operation')
@@ -509,7 +512,11 @@ def main(argv=None):
         elif args.command == 'packet': result = workflow.build_packet(root, args.operation, Path(args.from_dir))
         elif args.command == 'inspect': result = inspect_bundle(root, Path(args.packet))
         elif args.command == 'apply': result = apply_bundle(root, Path(args.packet), args.approved_sha256)
-        elif args.command == 'cleanup': result = workflow.cleanup(root, args.operation, temp=args.temp)
+        elif args.command == 'cleanup':
+            result = workflow.cleanup(root, args.operation, temp=args.temp)
+            if args.sync:
+                result['sync'] = github_sync.sync_result(root, args.operation)
+        elif args.command == 'sync': result = github_sync.sync_result(root)
         elif args.command in ('integrate', 'status', 'diff', 'recover'):
             result = getattr(workflow, args.command)(root, args.operation)
             if args.command == 'status' and args.summary:
@@ -523,7 +530,9 @@ def main(argv=None):
         elif args.command == 'migration-plan': result = workflow.migration_plan(root, Path(args.overrides) if args.overrides else None)
         else: result = workflow.migrate(root, Path(args.plan), args.approved_sha256)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 2 if args.command == 'doctor' and not result['portability']['ok'] else 0
+        if args.command == 'doctor' and not result['portability']['ok']:
+            return 2
+        return 2 if args.command == 'sync' and result['status'] == 'failed' else 0
     except (KnowledgeError, OSError, ValueError, TypeError, sqlite3.DatabaseError) as exc:
         print(json.dumps({'error': str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2

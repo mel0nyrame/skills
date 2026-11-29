@@ -48,6 +48,16 @@ For local extraction, `sessions.py show CHUNK` displays one chunk as text with o
 
 Formal updates use a candidate worktree and checks. Concurrent changes to the same content require independent review. Publication uses the same candidate hash that was inspected and approved. Current task authorization and existing approval rules determine when explicit user approval is required. Saved prose and important retrieval must pass verification before cleanup. Claimed incremental progress must have its cursor published with the represented knowledge. `cleanup` removes only the matching published worktree and branch. Explicit `cleanup OP --temp` also removes `.state/tmp/OP/`, but refuses symlinks, non-directory targets and retained `preserved/` material. It can be retried after ordinary cleanup. If host policy blocks deletion, report the retained location rather than bypassing the block. Moving or renaming data does not prove deletion. Failed or pending work remains available.
 
+## Synchronize to private GitHub
+
+After a verified capture, recap automatically attempts to push the formal library branch and its full Git history. If the library has no remote, the helper uses authenticated `gh` to create a private `recap-knowledge` repository. If it has a remote, the helper pushes only to a single verifiable private GitHub destination. It does not upload temporary branches or uncommitted material.
+
+The history can include old material no longer present in the current files. Say “Save locally only” in the capture request to skip transfer. If sync fails, the local save remains available. Use the [sync commands](../../skills/knowledge/recap/references/operations.md#private-github-sync) to configure a different repository name or retry without recapturing.
+
+## Create the 拾知 personal bot
+
+Use the [bot creation prompt](recap-bot.md) together with the full recap skill. The bot offers capture after substantive answers and invokes recap only with the user's explicit consent.
+
 ## Know the resulting files
 
 This illustrative layout shows items that may appear after initialization, capture, and search. Topic names should describe a reader's question, normally in the user's language.
