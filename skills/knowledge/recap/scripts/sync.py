@@ -16,6 +16,10 @@ NAME = r'[A-Za-z0-9_.-]{1,100}'
 GITHUB_URL = re.compile(rf'(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)({OWNER})/({NAME}?)(?:\.git)?')
 
 
+class NonFastForward(KnowledgeError):
+    pass
+
+
 def gh(root, *arguments, error, as_json=False):
     executable = shutil.which('gh')
     if not executable:
@@ -50,13 +54,21 @@ def create_remote(root):
     target = f'{account}/{name}'
     gh(root, 'repo', 'create', target, '--private',
        error='Private repository creation failed; check gh authentication, network access, and name availability')
+    if git_text(root, 'remote'):
+        raise KnowledgeError('A remote was configured during repository creation; review it before retrying')
     git(root, 'remote', 'add', 'origin', f'https://github.com/{target}.git')
     return 'origin'
 
 
-def push_target(root, remote):
+def push_url(root, remote):
     urls = git_text(root, 'remote', 'get-url', '--push', '--all', '--', remote).splitlines()
-    match = GITHUB_URL.fullmatch(urls[0]) if len(urls) == 1 else None
+    if len(urls) != 1:
+        raise KnowledgeError('Configure exactly one supported github.com push URL for the remote')
+    return urls[0]
+
+
+def push_target(root, url):
+    match = GITHUB_URL.fullmatch(url)
     if not match:
         raise KnowledgeError('Configure exactly one supported github.com push URL for the remote')
     owner, name = match.groups()
@@ -82,12 +94,11 @@ def push(root, remote, commit, branch):
                  '--', remote, f'{commit}:{branch}', input=b'', check=False, timeout=120)
     if result.returncode:
         if b'(non-fast-forward)' in result.stdout or b'(fetch first)' in result.stdout:
-            raise KnowledgeError('Remote branch has commits not in this revision; reconcile explicitly before retrying')
+            raise NonFastForward('Remote branch has commits not in this revision; reconcile explicitly before retrying')
         raise KnowledgeError('Git push failed; check network access, Git credentials, and remote branch rules')
 
 
-def synchronize(root, operation=None):
-    """Push the verified operation's commit, or the current branch on an explicit retry."""
+def publication_snapshot(root, operation):
     with locked(root):
         branch = managed(root)['branch']
         assert_no_pending(root)
@@ -104,12 +115,28 @@ def synchronize(root, operation=None):
             commit = published
         if git_text(root, 'rev-parse', '--is-shallow-repository') != 'false':
             raise KnowledgeError('Use a complete local Git history before synchronizing')
+        return branch, commit
+
+
+def synchronize(root, operation=None):
+    """Push the verified operation's commit, or the current branch on an explicit retry."""
+    with locked(root, sync=True):
+        branch, commit = publication_snapshot(root, operation)
         remotes = git_text(root, 'remote').splitlines()
         if len(remotes) > 1:
             raise KnowledgeError('Multiple Git remotes are configured; leave one GitHub sync destination')
         remote = remotes[0] if remotes else create_remote(root)
-        target = push_target(root, remote)
-        push(root, remote, commit, branch)
+        url = push_url(root, remote)
+        target = push_target(root, url)
+        if git_text(root, 'remote').splitlines() != [remote] or push_url(root, remote) != url:
+            raise KnowledgeError('Git remote configuration changed during verification; retry sync')
+        try:
+            push(root, remote, commit, branch)
+        except NonFastForward as exc:
+            if operation is not None and commit != head(root):
+                raise KnowledgeError('The published revision is older than local HEAD. '
+                                     'Run sync to try the current formal branch before reconciling.') from exc
+            raise
         return {'status': 'synced', 'repository': target, 'branch': branch, 'commit': commit}
 
 

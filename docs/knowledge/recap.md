@@ -12,7 +12,7 @@ File descriptions below follow the [execution instructions](../../skills/knowled
 
 Root selection uses an explicit root first, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. This is a separate knowledge directory; working on a project does not automatically select that project as the destination.
 
-The helpers need Python 3 and Git. Full-text search normally uses SQLite FTS5 provided through Python. An explicit text-search fallback is available when FTS5 is absent. The assistant reads the library's own `AGENTS.md` before accessing its contents.
+The local helpers need Python 3 and Git. [GitHub sync](#synchronize-to-private-github) also needs an authenticated `gh`. Full-text search normally uses SQLite FTS5 provided through Python. An explicit text-search fallback is available when FTS5 is absent. The assistant reads the library's own `AGENTS.md` before accessing its contents.
 
 **Initialization creates a Git repository and its first commit.** Candidate inspection and formal publication can create further commits. If you require no Git commits, request an uncommitted draft before starting these workflows.
 

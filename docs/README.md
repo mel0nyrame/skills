@@ -62,7 +62,7 @@ Firecrawl and TinyFish need their corresponding MCP connections. MCP is the tool
 
 Context7, PR, retro, and writing-for-agents come from external projects and require separate installation, described in their guides. This collection contains ten bundled skills. Its four submodules are upstream references using `update = none`, normally leaving complete upstream contents unchecked out. GitHub opens a pinned repository root when a submodule is clicked; the guides retain direct skill-directory links.
 
-`recap` works with a separate knowledge library. Initialization, candidate inspection, and publication can create Git commits. Request an uncommitted draft if you want to inspect content first. Queries can update caches or lock files, so strict read-only tasks need an access-method check.
+`recap` works with a separate knowledge library. Initialization, candidate inspection, and publication can create Git commits. After a verified capture, [GitHub sync](knowledge/recap.md#synchronize-to-private-github) can create a private repository and push the full formal branch history unless you request local-only capture. Request an uncommitted draft if you want to inspect content first. Queries can update caches or lock files, so strict read-only tasks need an access-method check.
 
 ## Review the delivered result
 

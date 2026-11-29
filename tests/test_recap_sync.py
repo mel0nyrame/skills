@@ -14,7 +14,7 @@ sys.path.insert(0, str(SCRIPTS))
 import knowledge
 import sync as github_sync
 import workflow
-from storage import KnowledgeError, digest, git, git_text, head, json_bytes
+from storage import KnowledgeError, digest, git, git_text, head, json_bytes, locked
 
 
 TARGET = 'reader/recap-knowledge'
@@ -35,6 +35,7 @@ class SyncTests(unittest.TestCase):
         self.full_name = None
         self.creation_fails = False
         self.pushes = []
+        self.check_publication_lock = False
         fake_gh = patch.object(github_sync, 'gh', side_effect=self.fake_gh)
         self.gh = fake_gh.start()
         self.addCleanup(fake_gh.stop)
@@ -44,6 +45,12 @@ class SyncTests(unittest.TestCase):
 
     def fake_gh(self, root, *args, error, as_json=False):
         self.assertEqual(root, self.root)
+        if self.check_publication_lock:
+            with locked(root, timeout=0):
+                pass
+            with self.assertRaisesRegex(KnowledgeError, 'Sync lock timed out'):
+                with locked(root, timeout=0, sync=True):
+                    self.fail('Overlapping sync should remain serialized')
         if args == ('api', '--hostname', 'github.com', 'user') and as_json:
             return {'login': 'reader'}
         if args[:3] == ('api', '--hostname', 'github.com') and as_json:
@@ -63,8 +70,15 @@ class SyncTests(unittest.TestCase):
             self.assertIn('http.followRedirects=false', args)
             self.assertIn('protocol.allow=never', args)
             self.assertEqual(args[-3], '--')
+            if self.check_publication_lock:
+                with locked(root, timeout=0):
+                    pass
             self.pushes.append(args[-1])
-            args = ('-c', 'protocol.file.allow=always', *args[:-2], str(self.bare), args[-1])
+            url = git_text(root, 'remote', 'get-url', '--push', '--', args[-2])
+            index = args.index('push')
+            args = (*args[:index], '-c', 'protocol.file.allow=always',
+                    '-c', 'protocol.https.allow=never', '-c', 'protocol.ssh.allow=never',
+                    '-c', f'url.{self.bare.as_uri()}.insteadOf={url}', *args[index:])
         return git(root, *args, **kwargs)
 
     def cli(self, *args):
@@ -106,6 +120,13 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(git_text(self.bare, 'rev-list', BRANCH).splitlines(), [first, baseline])
         self.assertEqual(head(self.root), first)
         self.assertTrue((drafts / 'local.md').exists())
+
+    def test_creation_verification_and_push_do_not_hold_the_publication_lock(self):
+        self.check_publication_lock = True
+        commit = self.publish('first')
+        code, result = self.cli('cleanup', 'first', '--sync')
+        self.assertEqual(code, 0)
+        self.assertEqual(result['sync'].get('commit'), commit, result['sync'])
 
     def test_cleanup_without_sync_flag_remains_local(self):
         self.publish('local')
@@ -149,6 +170,27 @@ class SyncTests(unittest.TestCase):
         self.assertIn('Multiple Git remotes', self.cli('sync')[1]['error'])
         self.gh.assert_not_called()
 
+    def test_remote_changed_during_visibility_check_is_not_pushed(self):
+        git(self.root, 'remote', 'add', 'origin', URL)
+
+        def change_remote(root, *args, **kwargs):
+            git(root, 'remote', 'set-url', 'origin', 'https://github.com/reader/other.git')
+            return self.fake_gh(root, *args, **kwargs)
+
+        self.gh.side_effect = change_remote
+        code, result = self.cli('sync')
+        self.assertEqual(code, 2)
+        self.assertIn('configuration changed during verification', result['error'])
+        self.assertEqual(self.pushes, [])
+
+    def test_remote_without_a_push_url_returns_a_json_failure(self):
+        git(self.root, 'config', 'remote.empty.fetch', '+refs/heads/*:refs/remotes/empty/*')
+        code, result = self.cli('sync')
+        self.assertEqual(code, 2)
+        self.assertIn('supported github.com push URL', result['error'])
+        self.gh.assert_not_called()
+        self.assertEqual(self.pushes, [])
+
     def test_sync_checks_push_instead_of_rewrite_before_using_gh(self):
         git(self.root, 'remote', 'add', 'origin', URL)
         git(self.root, 'config', 'url.https://example.test/.pushInsteadOf', 'https://github.com/')
@@ -183,6 +225,17 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(result['commit'], commit)
         self.assertEqual(git_text(self.bare, 'rev-parse', BRANCH), commit)
         self.assertEqual(head(self.root), commit)
+
+    def test_older_publication_rejection_directs_user_to_sync_current_branch(self):
+        git(self.root, 'remote', 'add', 'origin', URL)
+        first = self.publish('first')
+        second = self.publish('second')
+        self.assertEqual(self.cli('cleanup', 'second', '--sync')[1]['sync']['commit'], second)
+        code, result = self.cli('cleanup', 'first', '--sync')
+        self.assertEqual(code, 0)
+        self.assertIn('Run sync to try the current formal branch', result['sync']['error'])
+        self.assertEqual(self.pushes, [f'{second}:{BRANCH}', f'{first}:{BRANCH}'])
+        self.assertEqual(self.cli('sync')[1]['commit'], second)
 
     def test_divergent_remote_rejects_non_fast_forward_and_next_save_retries(self):
         git(self.root, 'remote', 'add', 'origin', URL)
