@@ -102,10 +102,7 @@ def locked(root, timeout=None, *, sync=False):
     with os.fdopen(fd, 'a+b') as handle:
         if os.name == 'nt':
             import msvcrt
-            handle.seek(0)
-            if not handle.read(1):
-                handle.write(b'0')
-                handle.flush()
+            # Windows can lock past EOF. Reading the byte would fail under contention.
             def acquire():
                 handle.seek(0)
                 msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
