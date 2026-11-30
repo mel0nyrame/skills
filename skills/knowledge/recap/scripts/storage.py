@@ -92,20 +92,17 @@ LOCK_TIMEOUT = 30.0
 
 
 @contextmanager
-def locked(root, timeout=None):
+def locked(root, timeout=None, *, sync=False):
     timeout = LOCK_TIMEOUT if timeout is None else timeout
     if not 0 <= timeout <= 30:
         raise KnowledgeError('Lock timeout must be between 0 and 30 seconds')
-    lock = safe_path(root, '.state/write.lock')
+    lock = safe_path(root, '.state/sync.lock' if sync else '.state/write.lock')
     private_mkdir(lock.parent)
     fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
     with os.fdopen(fd, 'a+b') as handle:
         if os.name == 'nt':
             import msvcrt
-            handle.seek(0)
-            if not handle.read(1):
-                handle.write(b'0')
-                handle.flush()
+            # Windows can lock past EOF. Reading the byte would fail under contention.
             def acquire():
                 handle.seek(0)
                 msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
@@ -125,7 +122,9 @@ def locked(root, timeout=None):
                 break
             except (BlockingIOError, OSError) as exc:
                 if time.monotonic() >= deadline:
-                    raise KnowledgeError('Publication lock timed out; candidate work is retained') from exc
+                    message = ('Sync lock timed out; another sync may still be running' if sync else
+                               'Publication lock timed out; candidate work is retained')
+                    raise KnowledgeError(message) from exc
                 time.sleep(min(0.1, max(0, deadline - time.monotonic())))
         try:
             yield
@@ -139,7 +138,7 @@ def operation_id(value):
     return value
 
 
-def git(root, *arguments, input=None, check=True):
+def git(root, *arguments, input=None, check=True, timeout=None):
     executable = shutil.which('git')
     if not executable:
         raise KnowledgeError('Git is unavailable; retain drafts, no software was installed')
@@ -151,7 +150,7 @@ def git(root, *arguments, input=None, check=True):
                '-c', 'core.fsmonitor=false', '-c', 'commit.gpgsign=false',
                '-c', 'gc.auto=0', '-c', 'maintenance.auto=false',
                '-c', 'user.name=Recap', '-c', 'user.email=recap@localhost', *arguments]
-    result = subprocess.run(command, input=input, capture_output=True, env=environment)
+    result = subprocess.run(command, input=input, capture_output=True, env=environment, timeout=timeout)
     if check and result.returncode:
         raise KnowledgeError(f'Git {arguments[0]} failed: {result.stderr.decode(errors="replace").strip()}')
     return result

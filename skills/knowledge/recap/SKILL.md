@@ -10,7 +10,7 @@ Respond to the current user's explicit capture, query or maintenance request. A 
 
 ## Open the library
 
-Resolve helpers relative to this file. The root is explicit `--root`, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. Read the root's `AGENTS.md` before accessing its contents. Use Python 3 and Git; installation requires separate authorization. `knowledge.py doctor` reports capabilities and checks known path/encoding patterns without initializing; stop on reported portability errors. Use `--help` for command syntax.
+Resolve helpers relative to this file. The root is explicit `--root`, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. Read the root's `AGENTS.md` before accessing its contents. Use Python 3 and Git; GitHub sync also needs an authenticated `gh`. Installation requires separate authorization. `knowledge.py doctor` reports capabilities and checks known path/encoding patterns without initializing; stop on reported portability errors. Use `--help` for command syntax.
 
 Default retrieval covers **formal `topics/**/*.md` only**. Use bounded helper reads/search. Read the guide for routes, the changelog for changes, and a source only through the exact link in its owning topic. Open drafts, operation state, Git history or candidate worktrees only for the selected capture, review or recovery. These cooperative rules do not revoke an agent's filesystem permissions.
 
@@ -58,7 +58,7 @@ Complete when integration and required reviews pass for the current candidate. R
 
 - **Publish:** use the helper for only the exact inspected, approved candidate. Capture authorizes routine supported changes. Deletion, broad restructuring, source removal, substantial rewriting or changing the user's non-factual judgment requires a concrete preview and user approval; follow [approval and publication](references/operations.md#prepare-and-publish).
 - **Verify:** re-read saved content and check important retrieval with alternate wording. Report file/index outcomes separately. Before reporting incremental progress, verify that the successful-capture cursor was saved in the same publication as its represented knowledge.
-- **Clean:** only after successful publication and verification, clean this operation's matching worktree/branch and exact temporary raw extraction. Retain failed/pending work.
+- **Clean and sync:** after successful publication and verification, use the [checklist command](references/checklist.md#publication-commands) to clean this operation's matching worktree, branch and eligible temporary raw extraction. The same command attempts private GitHub sync unless the user requests local-only capture or library rules prohibit transfer. Report cleanup and sync separately from local publication. Retain failed/pending work.
 
 Complete when the saved content and retrieval are checked, any claimed incremental progress has its published cursor, and only eligible temporary material has been cleaned.
 
@@ -76,4 +76,5 @@ Follow the matching branch below. Inspect only requested/affected topics and lin
 - **Guide maintenance:** update the [guide introduction](references/formats.md#guide-introduction) through a candidate with exact user approval. Its generated catalog remains helper-owned.
 - **Research navigation:** for an explicitly selected external directory, [research inventory](references/operations.md#research-inventory) prints navigation without inferring capture status.
 - **Evidence maintenance:** review dates trigger checking, not automatic invalidation. Reconcile evidence without erasing unresolved disagreement.
+- **Sync retry:** for an explicit retry, follow [private GitHub sync](references/operations.md#private-github-sync). Do not recapture or make another commit.
 - **Recovery:** follow [interrupted publication](references/operations.md#publication-and-interrupted-recovery) before further library reads/writes. Successful historical corrections become new candidates and commits, preserving later valid work. Git records versions; it neither verifies prose nor makes unrestricted external file reads transactional.

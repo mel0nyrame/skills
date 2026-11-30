@@ -12,7 +12,7 @@ File descriptions below follow the [execution instructions](../../skills/knowled
 
 Root selection uses an explicit root first, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. This is a separate knowledge directory; working on a project does not automatically select that project as the destination.
 
-The helpers need Python 3 and Git. Full-text search normally uses SQLite FTS5 provided through Python. An explicit text-search fallback is available when FTS5 is absent. The assistant reads the library's own `AGENTS.md` before accessing its contents.
+The local helpers need Python 3 and Git. [GitHub sync](#synchronize-to-private-github) also needs an authenticated `gh`. Full-text search normally uses SQLite FTS5 provided through Python. An explicit text-search fallback is available when FTS5 is absent. The assistant reads the library's own `AGENTS.md` before accessing its contents.
 
 **Initialization creates a Git repository and its first commit.** Candidate inspection and formal publication can create further commits. If you require no Git commits, request an uncommitted draft before starting these workflows.
 
@@ -47,6 +47,16 @@ References are selected by the current step: source recovery, continuity, topic 
 For local extraction, `sessions.py show CHUNK` displays one chunk as text with original locators and fragment offsets. It wraps long lines for display and leaves the JSONL files unchanged. The assistant reads the receipt and one text view per chunk; targeted rereads remain available for truncation or corrections. Whole-output limits still require bounded reading. See [chunk reading](../../skills/knowledge/recap/references/sessions.md#read-extracted-chunks).
 
 Formal updates use a candidate worktree and checks. Concurrent changes to the same content require independent review. Publication uses the same candidate hash that was inspected and approved. Current task authorization and existing approval rules determine when explicit user approval is required. Saved prose and important retrieval must pass verification before cleanup. Claimed incremental progress must have its cursor published with the represented knowledge. `cleanup` removes only the matching published worktree and branch. Explicit `cleanup OP --temp` also removes `.state/tmp/OP/`, but refuses symlinks, non-directory targets and retained `preserved/` material. It can be retried after ordinary cleanup. If host policy blocks deletion, report the retained location rather than bypassing the block. Moving or renaming data does not prove deletion. Failed or pending work remains available.
+
+## Synchronize to private GitHub
+
+After a verified capture, recap automatically attempts to push the formal library branch and its full Git history. If the library has no remote, the helper uses authenticated `gh` to create a private `recap-knowledge` repository. If it has a remote, the helper pushes only to a single verifiable private GitHub destination. It does not upload temporary branches or uncommitted material.
+
+The history can include old material no longer present in the current files. Say “Save locally only” in the capture request to skip transfer. If sync fails, the local save remains available. Use the [sync commands](../../skills/knowledge/recap/references/operations.md#private-github-sync) to configure a different repository name or retry without recapturing.
+
+## Create the 拾知 personal bot
+
+Use the [bot creation prompt](recap-bot.md) together with the full recap skill. The bot offers capture after substantive answers and invokes recap only with the user's explicit consent.
 
 ## Know the resulting files
 

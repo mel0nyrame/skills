@@ -21,7 +21,7 @@ A new operation starts with `begin`; query `status OP` when its state is needed.
 | 3 | `inspect PACKET` | Candidate validates; inspect its diff, source coverage and returned `approval_sha256`. |
 | 4 | `integrate OP` | Candidate includes newer formal changes. If conflicts or review are required, follow [operations](operations.md#independent-review). |
 | 5 | `publish OP --approved-sha256 HASH` | Use the latest candidate hash. Reserved changes also need the user's exact approval through `approve OP FILE`. |
-| 6 | `cleanup OP` | Re-read saved knowledge and test retrieval first. Clean only this successfully published operation. |
+| 6 | `cleanup OP --sync` | Re-read saved knowledge and test retrieval first. Clean only this published operation and attempt [private GitHub sync](operations.md#private-github-sync). Add `--temp` for eligible temporary extraction. Omit `--sync` for local-only capture or when library rules disallow transfer. |
 
 The packet command above is for POSIX shells, including Git Bash on Windows. For Windows PowerShell or any shell that transcodes redirection, use the [binary-output method](operations.md#utf-8-redirected-output); the environment setting alone cannot prevent shell transcoding.
 
