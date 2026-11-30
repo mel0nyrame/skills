@@ -22,7 +22,7 @@ python3 -B -m scripts.check_repository --test-pattern 'test_recap_workflow.py' -
 
 `--test-pattern` passes a test-filename glob to unittest discovery (`-p`). Each `--test-name` passes a case-sensitive name substring or glob (`-k`); repeated names match with OR, within the selected files. ADR and documentation checks still run after the selected tests pass, and any failure still stops later checks. Confirm the reported test count; a mistyped selector may select no tests. A filtered run is not full-suite evidence. Without selectors, the runner and CI retain the full existing sequence. Run the unfiltered command before delivery; allow several minutes rather than terminating a healthy run at a short tool timeout.
 
-The [CI workflow](../.github/workflows/tests.yml) uses the same runner on Ubuntu and Windows. PR events also validate the body. Editing the PR title or body reruns its structure check without repeating the full matrix.
+The [CI workflow](../.github/workflows/tests.yml) uses the same runner on Ubuntu and Windows. It runs the matrix on pushes to `main` and on PR creation, synchronization, reopening, and ready-for-review events. A feature branch push without a PR does not run the matrix. PR events also validate the body. Editing the PR title or body reruns its structure check without repeating the full matrix.
 
 The documentation checker reads tracked and unignored Markdown, excluding intentional inputs under `tests/fixtures/`. It checks relative inline and reference-definition targets, local Markdown fragments, duplicate heading slugs, and explicit HTML anchors.
 

@@ -2,6 +2,8 @@
 
 These fixtures supply project inputs for fresh-agent runs. They complement the historical scenario records in this directory. Run from a committed checkout with Python 3 and Git. The helper refuses an existing destination.
 
+For a host-specific run outside these generated fixtures, see the [Shizhi creation and consent scenarios](shizhi.md).
+
 ## Prepare and identify the inputs
 
 ```sh
