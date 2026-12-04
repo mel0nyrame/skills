@@ -90,8 +90,7 @@ def check(path):
             continue
         if parsed.scheme or parsed.netloc or not parsed.path:
             continue
-        linked = Path(unquote(parsed.path))
-        resolved = linked if linked.is_absolute() else path.parent / linked
+        resolved = path.parent / unquote(parsed.path)
         if not resolved.exists():
             errors.append(f"Local link target does not exist: {target}")
     return errors

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from urllib.parse import quote
 
 
 SCRIPT = (Path(__file__).resolve().parents[1] / "skills" / "engineering"
@@ -94,8 +95,10 @@ class CheckADRTests(unittest.TestCase):
         self.assertEqual(self.check_text(text), [])
 
     def test_local_links_and_reference_links(self):
-        (self.root / "real file.md").write_text("# Linked record\n")
+        target = self.root / "real file.md"
+        target.write_text("# Linked record\n")
         text = record() + "\n[valid](real%20file.md#section)\n[remote](https://example.com/a)\n"
+        text += f"[absolute]({quote(target.as_posix(), safe='')})\n"
         self.assertEqual(self.check_text(text), [])
         self.assertTrue(self.check_text(text + "\n[bad][missing]\n[missing]: absent.md\n"))
 

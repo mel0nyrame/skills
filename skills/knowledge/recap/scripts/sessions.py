@@ -61,7 +61,7 @@ def locate_codex(session_id: str, home: Path, database: Path | None) -> Path:
                     value = row["rollout_path"]
                     if value:
                         path = Path(value).expanduser()
-                        matches.add((candidate.parent / path).resolve() if not path.is_absolute() else path.resolve())
+                        matches.add((candidate.parent / path).resolve())
         except (sqlite3.Error, SessionError) as exc:
             if database:
                 raise SessionError("Cannot read the selected Codex index: " + str(exc)) from exc

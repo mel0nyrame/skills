@@ -17,6 +17,25 @@ import sessions
 import workflow
 
 
+class CodexIndexTests(unittest.TestCase):
+    def test_relative_and_absolute_rollout_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            db = home / "state_1.sqlite"
+            rollout = home / "sessions" / "thread.jsonl"
+            rollout.parent.mkdir()
+            rollout.touch()
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("CREATE TABLE threads (id TEXT, rollout_path TEXT)")
+                conn.executemany("INSERT INTO threads VALUES (?, ?)", [
+                    ("relative", str(rollout.relative_to(home))),
+                    ("absolute", str(rollout)),
+                ])
+            for session_id in ("relative", "absolute"):
+                with self.subTest(session_id=session_id):
+                    self.assertEqual(sessions.locate_codex(session_id, home, db), rollout.resolve())
+
+
 class OpenCodeSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
