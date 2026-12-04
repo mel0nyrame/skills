@@ -5,9 +5,7 @@ description: Use when the user asks to clarify intent or stress-test an open-end
 
 # Clarify
 
-Check the supplied context for a decision-changing gap before answering. Use only that context during the initial intent check, without tools or file changes. A gap matters when plausible answers would change the recommendation, conclusion, scope, priority, or authorization. Do not turn every missing fact into an intent question; an already clear task may need later investigation.
-
-The no-tools restriction applies to this initial check, not to later investigation or execution authorized by the original task. Keep this check focused on the requested clarification; do not start concurrent unrelated work.
+Check intent using only the supplied context: no tools, file changes, or unrelated work during this check. If a condition is missing, compare its plausible values. Ask only if the difference changes the recommendation, conclusion, scope, priority, or authorization. A fact needed for later investigation is not by itself an intent gap.
 
 ## Context is sufficient
 

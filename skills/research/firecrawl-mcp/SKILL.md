@@ -15,16 +15,12 @@ Choose the lightest tool that completes the task. Read a known URL directly inst
 
 | Need | Tool | Decision |
 | --- | --- | --- |
-| Discover web sources or verify current facts | `firecrawl_search` | Returns ranked URLs and excerpts; stop when those excerpts provide sufficient evidence |
+| Discover sources or verify current facts | `firecrawl_search` | Before building the request, read [Search requests](references/workflows.md#search-requests) for arguments, source constraints, examples, and fetch costs. Stop when the excerpts suffice |
 | Read a page or public document URL | `firecrawl_scrape` | Request page text, a targeted answer, or specific fields |
-| Find relevant URLs within a site | `firecrawl_map` | Returns URL inventory rather than page bodies |
-| Collect a site's or section's page bodies | `firecrawl_crawl` | Bound paths, page count, and depth first |
-| Click, fill fields, navigate, or expose interactive content | `firecrawl_interact` | Escalate when reading alone is insufficient; close the session afterward |
-| Conduct multi-site structured research with unknown sources | `firecrawl_agent` | Use when ordinary search and selected page reads cannot reasonably complete the task |
-
-## Search and Source Selection
-
-Before constructing a Search request, read [Search requests](references/workflows.md#search-requests) for hosted arguments, examples, source constraints, and page-fetch costs.
+| Find relevant URLs within a site | `firecrawl_map` | Read [Site URL Discovery](references/workflows.md#site-url-discovery) before mapping; results are URLs, not page bodies |
+| Collect a site's or section's page bodies | `firecrawl_crawl` | Before starting or checking a job, read [Multi-page Content](references/workflows.md#multi-page-content); bound paths, page count, and depth |
+| Click, fill fields, navigate, or expose interactive content | `firecrawl_interact` | When reading is insufficient, read [Browser Interaction](references/workflows.md#browser-interaction) before starting or resuming a session; close it afterward |
+| Conduct multi-site structured research with unknown sources | `firecrawl_agent` | If search and selected reads cannot suffice, read [Multi-site Research](references/workflows.md#multi-site-research) before starting, checking, or continuing a job |
 
 ## Page Reading and Extraction
 
@@ -56,14 +52,10 @@ Set `maxAge: 0` when the task needs a live fetch. Default requests may use recen
 
 ## Read before conditional operations
 
-Read only the matching section before invoking an operation. Search and targeted extraction have reading routes above; ordinary Markdown page reads can use the instructions in this file.
+For operations outside the selection table, read the matching reference before calling the tool.
 
 | Before this operation | Required reference |
 | --- | --- |
-| Map a site's URLs | [Site URL Discovery](references/workflows.md#site-url-discovery) |
-| Start or check a Crawl job | [Multi-page Content](references/workflows.md#multi-page-content) |
-| Start, check, or continue Agent research | [Multi-site Research](references/workflows.md#multi-site-research) |
-| Start or resume browser interaction | [Browser Interaction](references/workflows.md#browser-interaction) |
 | Upload or parse a local file | [Local File Parsing](references/workflows.md#local-file-parsing) |
 | Use programming, paper, or US legal search tools | [Specialized Search](references/workflows.md#specialized-search) |
 | Inspect or execute a provider, or read retained results | [Provider Data and Large Results](references/workflows.md#provider-data-and-large-results) |

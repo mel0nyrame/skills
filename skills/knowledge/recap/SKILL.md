@@ -10,11 +10,13 @@ Respond to the current user's explicit capture, query or maintenance request. A 
 
 ## Open the library
 
-Resolve helpers relative to this file. The root is explicit `--root`, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. Read the root's `AGENTS.md` before accessing its contents. Use Python 3 and Git; GitHub sync also needs an authenticated `gh`. Installation requires separate authorization. `knowledge.py doctor` reports capabilities and checks known path/encoding patterns without initializing; stop on reported portability errors. Use `--help` for command syntax.
+Resolve helpers relative to this file. The root is explicit `--root`, then `RECAP_KNOWLEDGE_ROOT`, then `~/.agents/knowledge`. For an existing library, read its `AGENTS.md` before accessing its contents. Use Python 3 and Git; GitHub sync also needs an authenticated `gh`. Installation requires separate authorization. `knowledge.py doctor` reports capabilities and checks known path/encoding patterns without initializing; stop on reported portability errors. Use `--help` for command syntax.
 
 Default retrieval covers **formal `topics/**/*.md` only**. Use bounded helper reads/search. Read the guide for routes, the changelog for changes, and a source only through the exact link in its owning topic. Open drafts, operation state, Git history or candidate worktrees only for the selected capture, review or recovery. These cooperative rules do not revoke an agent's filesystem permissions.
 
 For a new empty library, follow [first-capture setup](references/checklist.md#first-capture). Existing libraries use the reviewed baseline/migration workflow in [operations](references/operations.md#migrate-an-existing-library); preserve existing prose, dates and sources. If Python or Git is unavailable, retain a draft rather than bypassing the publisher. FTS5 absence permits an explicit topics-only text-search fallback.
+
+Choose the requested workflow: [capture a conversation](#capture), [query published topics](#query), or [maintain or recover the library](#maintain-or-recover).
 
 ## Capture
 
@@ -32,9 +34,7 @@ Complete when proposed topics distinguish supported claims, synthesis and pendin
 
 ### 3. Select writing guidance
 
-Match the host's available skill metadata to the audience and artifact. Load applicable, callable guidance through its supplied locator. With no match, use the built-in writing contract. Keep this discovery portable.
-
-Complete when applicable guidance is selected, with evidence, coverage and machine fields taking precedence over stylistic changes.
+Select writing guidance by audience and artifact from the current host's skill metadata. Load a callable match through its supplied locator; otherwise use the built-in writing contract. Apply style changes only where they preserve evidence, coverage and machine fields.
 
 ### 4. Prepare a candidate
 

@@ -9,7 +9,7 @@ Implement the authorized change using the project's rules, existing capabilities
 
 ## 1. Establish the change context
 
-Read instructions applying to the target paths and follow their documentation entry points. For work across subtrees, establish each subtree's rules. Inspect relevant implementation, callers, and focused validation. A local change needs enough context to identify its target module, editing entry point, reusable code, and check; expand investigation when architecture, generation, infrastructure, or data boundaries are affected.
+For each target subtree, read its instructions and follow its documentation pointers. Trace the implementation, callers, and tests until you can name the module to change, its editing entry point, code to reuse, and the check to run. Expand the search when architecture, generation, infrastructure, or data boundaries are affected.
 
 Before choosing an approach, search active decisions by the affected topic, paths, constraints, symbols, and configuration. Read matching choices, proposals, rejection reasons, and open questions. Refresh discovery when new scope or evidence could reveal another relevant record. State changed conditions before reopening an earlier choice; consult archives when historical evidence is needed.
 

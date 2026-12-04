@@ -17,11 +17,11 @@ license: MIT
 
 2. **Simplicity & Strict Authorization:**
    - Implement only the minimum sufficient behavior within the requested scope. Avoid speculative features, unrequested abstractions, or handling impossible edge cases.
-   - **Respect task boundaries:** Do not turn advice or planning into unrequested implementation, and do not substitute interactive HTML or file generation for a standard text request without explicit task authorization.
+   - For a text request, deliver advice or a plan as text. Implementation, generated files, and interactive HTML require explicit authorization for that deliverable.
 
-## On-Demand Reference Modules (Load Before Acting)
+## Read before acting
 
-When a task hits the triggers below, **read the corresponding file first** before executing:
+Follow each pointer whose condition applies:
 
 - **Modifying existing code, files, or structured artifacts:** Read [Coding Guide](references/coding-and-edits.md) for surgical change boundaries and anti-overengineering rules.
 - **Nontrivial research, bug fixes, compatibility work, or multi-step plans:** Read [Verification Guide](references/verification-guide.md) for task-specific completion and verification criteria.

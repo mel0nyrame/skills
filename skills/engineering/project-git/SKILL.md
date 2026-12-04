@@ -19,13 +19,15 @@ Check changed prose against current repository facts and references, and affecte
 
 Group changes by intentions that can be explained and reverted independently. Keep tests, lockfiles, migrations, and generated outputs with the source they support. Before committing on an ordinary project's default branch, switch to a compliant work branch. Coordinate renaming pushed or shared branches explicitly.
 
+For required or linked delivery records and authorized tracker updates, read [recording conventions](references/TRACKER.md). Stage required records with their implementation.
+
 For each group:
 
 1. Stage explicit paths or interactive hunks.
 2. Review the staged stat and full diff. Confirm one intention, the resolved title convention, and absence of secrets, debug residue, conflict markers, or accidental artifacts.
 3. Commit with hooks enabled; inspect the commit and remaining working tree.
 
-Include repository-required delivery records with their implementation. Read [recording conventions](references/TRACKER.md) when linking delivery records or changing an authorized tracker. A commit-only request ends with the commit result, validation, and remaining changes.
+For a commit-only request, report the commit, validation, and remaining changes. Stop before pushing.
 
 ## 3. Push the requested commits
 

@@ -1,6 +1,6 @@
 # Routine publication checklist
 
-Use `python3 "$SKILL_DIR/scripts/knowledge.py" --root "$ROOT" COMMAND`. Global options precede the command. Resolve these paths from the selected skill and library. Read the root's reader rules, then run `doctor` once to check capabilities and known portability patterns without initialization. It statically checks `workflow.py` for explicit UTF-8 reads and resolved Git path comparisons. `portability.ok: false` includes line-specific errors and exits 2; success is not an end-to-end library health guarantee.
+Use `python3 "$SKILL_DIR/scripts/knowledge.py" --root "$ROOT" COMMAND`. Global options precede the command. Resolve these paths from the selected skill and library. For an existing library, read its reader rules first. Run `doctor` once before setup or capture; it checks capabilities and known portability patterns without initializing the root. It statically checks `workflow.py` for explicit UTF-8 reads and resolved Git path comparisons. `portability.ok: false` includes line-specific errors and exits 2; success is not an end-to-end library health guarantee.
 
 ## First capture
 

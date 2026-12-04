@@ -9,13 +9,7 @@ Write technical prose a reader can use and verify from the current project. Pres
 
 ## 1. Check the text against the project
 
-For each questionable passage, ask:
-
-> Can a reader with only the current repository resolve the references and verify the claims?
-
-Inspect the relevant code, configuration, tests, and authoritative documents. Replace private conversation or review references with the actual contract. Qualify unresolved facts instead of inventing behavior. A resolvable link earns its place when it helps readers understand or maintain the system.
-
-Look for these problems and apply the corresponding repair:
+Check each questionable claim against the relevant code, configuration, tests, or authoritative document. A reader with only the repository must be able to resolve its references. Where the evidence ends, state what remains unknown.
 
 | Problem | Repair |
 | --- | --- |

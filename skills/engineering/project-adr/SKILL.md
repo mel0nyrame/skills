@@ -9,7 +9,7 @@ Preserve decision topics so another agent can recover the choice, reasons, evalu
 
 ## Decide whether a record is useful
 
-Follow project creation criteria. Otherwise, record a topic when future maintainers could reasonably reopen it, its reasons cannot be recovered from code or current documentation, or forgetting them could reintroduce a tempting mistake. Apply this test to lasting engineering choices, including architecture, data, security, tooling, and process.
+Use the project's creation criteria. If none exist, record a lasting engineering choice when maintainers might reasonably reopen it, its rationale is absent from code and current docs, or losing that rationale could bring back a rejected mistake. This includes architecture, data, security, tooling, and process choices.
 
 Capture meaningful constraints, real tradeoffs, and substantial unresolved proposals as discussion progresses. Ordinary local fixes, wording, and unevaluated suggestions usually need no record. Maintain affected active records when implementation facts change, even without a new decision. Read-only reviews report gaps; writes and lifecycle actions stay within task authorization.
 

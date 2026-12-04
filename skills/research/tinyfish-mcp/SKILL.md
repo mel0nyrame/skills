@@ -9,7 +9,7 @@ Use the configured TinyFish MCP tools rather than the TinyFish CLI. Match actual
 
 ## Select a tool
 
-Choose the lightest sufficient tool for the current need; the rows are alternatives, not a sequence to execute on every task.
+Start with the least involved tool that can return the requested evidence. Escalate to interaction only if reading cannot expose it.
 
 | Need | Tool | Reading condition |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Choose the lightest sufficient tool for the current need; the rows are alternati
 | Click, filter, fill fields, navigate, or reveal content unavailable through reading | `run_web_automation` | Read [automation goals](references/automation.md#automation-goals) before starting |
 | Control a browser through raw CDP | `create_browser_session` | Read [raw browser sessions](references/automation.md#raw-browser-sessions) before creating a session |
 
-For long-running automation, read [asynchronous runs](references/automation.md#asynchronous-runs) before starting an async run. For multiple independent automation jobs, read [batch jobs](references/automation.md#batch-jobs) before using batch tools. Escalate from reading to interaction only when the returned content cannot satisfy the task.
+For long-running automation, read [asynchronous runs](references/automation.md#asynchronous-runs) before starting an async run. For multiple independent automation jobs, read [batch jobs](references/automation.md#batch-jobs) before using batch tools.
 
 ## Verify and report
 
