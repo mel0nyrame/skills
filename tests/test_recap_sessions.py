@@ -50,6 +50,11 @@ class OpenCodeSnapshotTests(unittest.TestCase):
             '--db', str(self.db), '--session-id', session_id, *flags,
         ], capture_output=True, encoding='utf-8', cwd=self.root)
 
+    def inspect_report(self, *flags):
+        result = self.inspect(*flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
     def add_lineage_columns(self):
         with closing(sqlite3.connect(self.db)) as conn, conn:
             for name in ('title', 'fork_session_id', 'fork_boundary', 'revert'):
@@ -60,9 +65,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
         with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE session_v2 SET title='Selected session'")
         before = {p.name: p.read_bytes() for p in self.root.iterdir()}
-        result = self.inspect('--through', '5')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        report = json.loads(result.stdout)
+        report = self.inspect_report('--through', '5')
         self.assertEqual(report['session']['title'], 'Selected session')
         self.assertEqual(report['root_session_id'], 'selected')
         self.assertEqual(report['bounds'], {'min_seq': 4, 'max_seq': 7, 'message_count': 2})
@@ -70,7 +73,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
             'requested_through': 5, 'through_available': False, 'last_seq': 4,
             'last_user_seq': 4, 'last_assistant_seq': None,
         })
-        self.assertNotIn('Explain the rule', result.stdout)
+        self.assertNotIn('Explain the rule', json.dumps(report))
         self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, before)
         self.assertEqual(self.inspect(session_id='unknown').returncode, 2)
 
@@ -88,9 +91,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
                 with closing(sqlite3.connect(self.db)) as conn, conn:
                     conn.execute("UPDATE session_v2 SET fork_session_id='root', fork_boundary=? WHERE id='selected'",
                                  (json.dumps({'type': kind, 'messageID': message}),))
-                result = self.inspect()
-                self.assertEqual(result.returncode, 0, result.stderr)
-                report = json.loads(result.stdout)
+                report = self.inspect_report()
                 self.assertEqual(report['session']['id'], 'selected')
                 self.assertEqual(report['session']['fork_session_id'], 'root')
                 self.assertEqual(report['root_session_id'], 'root')
@@ -105,7 +106,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
             conn.execute("INSERT INTO session_v2 (id) VALUES ('root')")
             conn.execute("INSERT INTO session_v2 (id, parent_id) VALUES ('parent', 'root')")
             conn.execute("UPDATE session_v2 SET parent_id='parent', fork_boundary='4' WHERE id='selected'")
-        report = json.loads(self.inspect().stdout)
+        report = self.inspect_report()
         self.assertEqual(report['session']['parent_id'], 'parent')
         self.assertEqual(report['root_session_id'], 'root')
         self.assertIsNone(report['suggested_root_through'])
@@ -114,7 +115,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
             with self.subTest(parent=parent):
                 with closing(sqlite3.connect(self.db)) as conn, conn:
                     conn.execute("UPDATE session_v2 SET parent_id=? WHERE id='parent'", (parent,))
-                report = json.loads(self.inspect().stdout)
+                report = self.inspect_report()
                 self.assertIsNone(report['root_session_id'])
                 self.assertIsNone(report['suggested_root_through'])
                 self.assertTrue(report['warnings'])
@@ -128,9 +129,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
             conn.execute("INSERT INTO session_message VALUES ('root-message', 'root', 'user', 4, '{}')")
             conn.execute("UPDATE session_v2 SET fork_session_id='parent', fork_boundary=? WHERE id='selected'",
                          (json.dumps({'type': 'through', 'messageID': 'parent-boundary'}),))
-        result = self.inspect()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        report = json.loads(result.stdout)
+        report = self.inspect_report()
         self.assertEqual(report['root_session_id'], 'root')
         self.assertIsNone(report['suggested_root_through'])
         self.assertTrue(report['warnings'])
@@ -139,9 +138,7 @@ class OpenCodeSnapshotTests(unittest.TestCase):
         self.add_lineage_columns()
         with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("UPDATE session_v2 SET revert='{}'")
-        result = self.inspect()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        report = json.loads(result.stdout)
+        report = self.inspect_report()
         self.assertEqual(report['session']['revert'], '{}')
         self.assertIsNone(report['suggested_root_through'])
         self.assertTrue(any('revert' in warning for warning in report['warnings']))

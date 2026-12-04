@@ -429,7 +429,8 @@ def extract_codex(args, receipt: dict[str, Any], writer: ChunkWriter):
     receipt["source"]["prefix_sha256"] = snapshot.prefixes.get(cutoff)
 
 
-OPENCODE_BRANCH_FIELDS = ("parent_id", "fork_session_id", "fork_boundary", "revert")
+OPENCODE_SOURCE_LINKS = ("parent_id", "fork_session_id")
+OPENCODE_BRANCH_FIELDS = (*OPENCODE_SOURCE_LINKS, "fork_boundary", "revert")
 
 
 def opencode_database(database: str | None, home: str | None) -> Path:
@@ -453,8 +454,9 @@ def opencode_snapshot(path: Path) -> Iterator[tuple[sqlite3.Connection, set[str]
                 ("session_v2", {"id"} - session_columns),
             ):
                 if missing:
-                    raise SessionError(f"Unsupported OpenCode schema in {path}: {table} missing columns: "
-                                       + ", ".join(sorted(missing)) + "; supply a verified export")
+                    names = ", ".join(sorted(missing))
+                    raise SessionError(f"Unsupported OpenCode schema in {path}: {table} missing columns: {names}; "
+                                       "supply a verified export")
             yield connection, session_columns
     except (OSError, sqlite3.Error) as exc:
         raise SessionError(f"Cannot read OpenCode database {path}: {exc}; check the store or supply a verified export") from exc
@@ -475,22 +477,22 @@ def opencode_bounds(connection: sqlite3.Connection, session_id: str) -> sqlite3.
 
 def opencode_root(connection: sqlite3.Connection, selected: dict[str, Any], fields: list[str],
                   warnings: list[str]) -> dict[str, Any] | None:
-    if not any(key in fields for key in ("parent_id", "fork_session_id")):
+    if not any(key in fields for key in OPENCODE_SOURCE_LINKS):
         warnings.append("Cannot establish root session: no parent or fork source column")
         return None
     current = selected
     seen = {current["id"]}
     while True:
-        links = {current[key] for key in ("parent_id", "fork_session_id") if current.get(key) is not None}
+        links = {current[key] for key in OPENCODE_SOURCE_LINKS if current.get(key) is not None}
         if not links:
             if current.get("fork_boundary") is not None:
                 warnings.append(f"Cannot establish root session: fork source is missing for {current['id']}")
                 return None
             return current
-        if len(links) != 1 or not all(isinstance(link, str) and link for link in links):
+        ancestor = links.pop() if len(links) == 1 else None
+        if not isinstance(ancestor, str) or not ancestor:
             warnings.append(f"Cannot establish root session: ambiguous parent or fork source for {current['id']}")
             return None
-        ancestor = links.pop()
         if ancestor in seen:
             warnings.append(f"Cannot establish root session: lineage cycle at {ancestor}")
             return None
@@ -504,8 +506,7 @@ def opencode_root(connection: sqlite3.Connection, selected: dict[str, Any], fiel
 
 def opencode_root_cutoff(connection: sqlite3.Connection, selected: dict[str, Any],
                          root: dict[str, Any] | None) -> int | None:
-    # A fork boundary names a message in the immediate fork source, not a sequence in the root.
-    if (root is None or selected["id"] == root["id"] or selected.get("fork_session_id") != root["id"]
+    if (root is None or selected.get("fork_session_id") != root["id"]
             or selected.get("revert") is not None or root.get("revert") is not None):
         return None
     raw = selected.get("fork_boundary")
@@ -555,7 +556,7 @@ def inspect_opencode(args) -> dict[str, Any]:
             warnings.append("Selected session has revert metadata; verify the branch before extraction")
         root = opencode_root(connection, selected, fields, warnings)
         suggestion = opencode_root_cutoff(connection, selected, root)
-        if suggestion is None and any(selected.get(key) is not None for key in OPENCODE_BRANCH_FIELDS[:-1]):
+        if suggestion is None and any(selected.get(key) is not None for key in (*OPENCODE_SOURCE_LINKS, "fork_boundary")):
             warnings.append("No root cutoff verified from the stored fork boundary; do not substitute a sequence from another session")
         return {"status": "ok", "database": str(path), "sequence_unit": "session_message.seq", "session": selected,
                 "root_session_id": root["id"] if root is not None else None, "suggested_root_through": suggestion,
@@ -575,7 +576,7 @@ def extract_opencode(args, receipt: dict[str, Any], writer: ChunkWriter):
             raise SessionError("Explicit session ID was not found")
         receipt["branch"] = meta
         if any(meta.get(key) is not None for key in OPENCODE_BRANCH_FIELDS):
-            links = [f"{key}={meta[key]}" for key in ("parent_id", "fork_session_id") if meta.get(key) is not None]
+            links = [f"{key}={meta[key]}" for key in OPENCODE_SOURCE_LINKS if meta.get(key) is not None]
             detail = f" ({', '.join(links)})" if links else ""
             receipt["missing"].append("Parent, fork or reverted session requires explicit branch verification" + detail)
         bounds = opencode_bounds(connection, args.session_id)
