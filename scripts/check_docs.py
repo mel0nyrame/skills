@@ -1,6 +1,7 @@
 """Check local Markdown targets, anchors, and English/Chinese guide pairs."""
 
 import argparse
+from functools import cache
 from html import unescape
 from pathlib import Path
 import re
@@ -74,7 +75,11 @@ def anchors(text):
     return found
 
 
-def check_document(path):
+def read_anchors(path):
+    return anchors(path.read_text(encoding='utf-8'))
+
+
+def check_document(path, anchors_for=read_anchors):
     errors = []
     text = without_fences(path.read_text(encoding='utf-8'))
     text = re.sub(r'(`+).*?\1', '', text, flags=re.S)
@@ -96,7 +101,7 @@ def check_document(path):
         if not dest.exists():
             errors.append(f'{path}: missing target {target}')
         elif url.fragment and dest.is_file() and dest.suffix == '.md':
-            if unquote(url.fragment) not in anchors(dest.read_text(encoding='utf-8')):
+            if unquote(url.fragment) not in anchors_for(dest.resolve()):
                 errors.append(f'{path}: missing anchor {target}')
     return errors
 
@@ -126,9 +131,10 @@ def check(root):
     files = [root / name for name in sorted(set(result.stdout.decode('utf-8').split('\0')))
              if name and not name.startswith('tests/fixtures/')]
     errors = []
+    anchors_for = cache(read_anchors)
     for path in files:
         if path.is_file():
-            errors.extend(check_document(path))
+            errors.extend(check_document(path, anchors_for))
         else:
             errors.append(f'{path}: missing Markdown file')
     errors.extend(check_pairs(root, files))

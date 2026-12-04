@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts import check_docs, check_pr_body
 
@@ -64,6 +65,18 @@ class DocumentationTests(unittest.TestCase):
         path = self.write('source.md', '[api](api(v2).md#api--types)\n'
                           '[html](api(v2).md#custom)\n')
         self.assertEqual(check_docs.check_document(path), [])
+
+    def test_shared_target_is_parsed_once_per_scan(self):
+        self.write('target.md', '# API\n')
+        for name in ('a.md', 'b.md'):
+            self.write(name, '[API](target.md#api)\n')
+        with patch.object(check_docs, 'anchors', wraps=check_docs.anchors) as parse:
+            self.assertEqual(check_docs.check(self.root)[1], [])
+            parse.assert_called_once_with('# API\n')
+        self.write('target.md', '# Renamed\n')
+        self.assertEqual(check_docs.check(self.root)[1], [
+            f'{self.root / name}: missing anchor target.md#api' for name in ('a.md', 'b.md')
+        ])
 
     def test_duplicate_heading_collisions(self):
         self.assertEqual(check_docs.anchors('# A\n# A\n# A-1\n# A\n'),
