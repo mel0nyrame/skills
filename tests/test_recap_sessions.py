@@ -44,6 +44,120 @@ class OpenCodeSnapshotTests(unittest.TestCase):
         args.update(overrides)
         return sessions.extract(SimpleNamespace(**args))
 
+    def inspect(self, *flags, session_id="selected"):
+        return subprocess.run([
+            sys.executable, '-B', str(SCRIPTS / 'sessions.py'), 'inspect', '--host', 'opencode',
+            '--db', str(self.db), '--session-id', session_id, *flags,
+        ], capture_output=True, encoding='utf-8', cwd=self.root)
+
+    def add_lineage_columns(self):
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            for name in ('title', 'fork_session_id', 'fork_boundary', 'revert'):
+                conn.execute(f'ALTER TABLE session_v2 ADD COLUMN {name} TEXT')
+
+    def test_inspect_reports_snapshot_metadata_without_extraction_files(self):
+        self.add_lineage_columns()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("UPDATE session_v2 SET title='Selected session'")
+        before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        result = self.inspect('--through', '5')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['session']['title'], 'Selected session')
+        self.assertEqual(report['root_session_id'], 'selected')
+        self.assertEqual(report['bounds'], {'min_seq': 4, 'max_seq': 7, 'message_count': 2})
+        self.assertEqual(report['selection'], {
+            'requested_through': 5, 'through_available': False, 'last_seq': 4,
+            'last_user_seq': 4, 'last_assistant_seq': None,
+        })
+        self.assertNotIn('Explain the rule', result.stdout)
+        self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, before)
+        self.assertEqual(self.inspect(session_id='unknown').returncode, 2)
+
+    def test_inspect_maps_only_proven_root_boundary_and_keeps_selected_fork(self):
+        self.add_lineage_columns()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("INSERT INTO session_v2 (id) VALUES ('root')")
+            conn.executemany("INSERT INTO session_message VALUES (?, 'root', 'user', ?, '{}')",
+                             [('start', 2), ('boundary', 20), ('later', 35)])
+        for kind, message, expected in (
+            ('through', 'boundary', 20), ('before', 'boundary', 2), ('before', 'start', None),
+            ('through', 'missing', None), ('through', 'message-7', None),
+        ):
+            with self.subTest(kind=kind, message=message):
+                with closing(sqlite3.connect(self.db)) as conn, conn:
+                    conn.execute("UPDATE session_v2 SET fork_session_id='root', fork_boundary=? WHERE id='selected'",
+                                 (json.dumps({'type': kind, 'messageID': message}),))
+                result = self.inspect()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual(report['session']['id'], 'selected')
+                self.assertEqual(report['session']['fork_session_id'], 'root')
+                self.assertEqual(report['root_session_id'], 'root')
+                self.assertEqual(report['suggested_root_through'], expected)
+        receipt = self.extract()
+        self.assertEqual(receipt['status'], 'partial')
+        self.assertIn('fork_session_id=root', receipt['missing'][0])
+
+    def test_inspect_reports_parent_root_but_does_not_guess_a_cutoff(self):
+        self.add_lineage_columns()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("INSERT INTO session_v2 (id) VALUES ('root')")
+            conn.execute("INSERT INTO session_v2 (id, parent_id) VALUES ('parent', 'root')")
+            conn.execute("UPDATE session_v2 SET parent_id='parent', fork_boundary='4' WHERE id='selected'")
+        report = json.loads(self.inspect().stdout)
+        self.assertEqual(report['session']['parent_id'], 'parent')
+        self.assertEqual(report['root_session_id'], 'root')
+        self.assertIsNone(report['suggested_root_through'])
+        self.assertIn('parent_id=parent', self.extract()['missing'][0])
+        for parent in ('selected', 'missing'):
+            with self.subTest(parent=parent):
+                with closing(sqlite3.connect(self.db)) as conn, conn:
+                    conn.execute("UPDATE session_v2 SET parent_id=? WHERE id='parent'", (parent,))
+                report = json.loads(self.inspect().stdout)
+                self.assertIsNone(report['root_session_id'])
+                self.assertIsNone(report['suggested_root_through'])
+                self.assertTrue(report['warnings'])
+
+    def test_inspect_does_not_reuse_nested_fork_boundary_in_root(self):
+        self.add_lineage_columns()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("INSERT INTO session_v2 (id) VALUES ('root')")
+            conn.execute("INSERT INTO session_v2 (id, fork_session_id) VALUES ('parent', 'root')")
+            conn.execute("INSERT INTO session_message VALUES ('parent-boundary', 'parent', 'user', 4, '{}')")
+            conn.execute("INSERT INTO session_message VALUES ('root-message', 'root', 'user', 4, '{}')")
+            conn.execute("UPDATE session_v2 SET fork_session_id='parent', fork_boundary=? WHERE id='selected'",
+                         (json.dumps({'type': 'through', 'messageID': 'parent-boundary'}),))
+        result = self.inspect()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['root_session_id'], 'root')
+        self.assertIsNone(report['suggested_root_through'])
+        self.assertTrue(report['warnings'])
+
+    def test_inspect_reports_revert_without_suggesting_root_cutoff(self):
+        self.add_lineage_columns()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("UPDATE session_v2 SET revert='{}'")
+        result = self.inspect()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['session']['revert'], '{}')
+        self.assertIsNone(report['suggested_root_through'])
+        self.assertTrue(any('revert' in warning for warning in report['warnings']))
+        self.assertEqual(self.extract()['status'], 'partial')
+
+    def test_inspect_and_extract_report_the_same_missing_schema_columns(self):
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("ALTER TABLE session_message RENAME COLUMN data TO unknown_data")
+        result = self.inspect()
+        self.assertEqual(result.returncode, 2, result.stderr)
+        error = json.loads(result.stderr)['error']
+        self.assertEqual(self.extract()['errors'], [error])
+        self.assertIn(str(self.db.resolve()), error)
+        self.assertIn('session_message', error)
+        self.assertIn('missing columns: data', error)
+
     def test_event_sequence_gaps_and_late_start_are_not_missing_messages(self):
         receipt = self.extract()
         self.assertEqual(receipt["status"], "complete", receipt["missing"])

@@ -172,7 +172,7 @@ $skills:recap
 
 生成变更包要求正式库和候选没有未提交修改。候选必须存在、处于编辑状态，并具有匹配的仓库和分支身份。命令在读取声明的文档前报告这些问题，保留外部文件。正式库可以推进到更新的干净版本，哈希仍取自操作基准。单项输入检查不能替代 `inspect` 对整个候选的链接和来源关系验证。
 
-OpenCode 提取必须使用精确的 `session_v2.id`，不能使用工作区目录名。截止位置采用 OpenCode 的 `session_message.seq`，不能直接使用 OpenChamber 缓存序号或界面轮次。需要通过共享消息 ID 或明确的元数据映射坐标。具体边界见[宿主说明](../../skills/knowledge/recap/references/sessions.md#host-notes)。OpenCode 的消息序号表示事件位置，可以从大于 1 的数字开始，也可以跳号。提取器保留原始位置，单独记录数字间隙。完整提取只说明已读取受支持格式的持久化快照，不能证明宿主从未删除或漏存历史。分支、附件、格式或增量前缀确有问题时，仍不能获得完整回执。
+OpenCode 提取必须使用精确的 `session_v2.id`，不能使用工作区目录名。如果需要核对分支或截止位置，请在提取前运行 `sessions.py inspect --host opencode --session-id ID`。该命令报告可用的元数据，并在能验证时建议根会话的截止位置。它不会切换会话，也不证明覆盖完整。截止位置采用 OpenCode 的 `session_message.seq`，不能直接使用 OpenChamber 缓存序号或界面轮次。需要通过共享消息 ID 或明确的元数据映射坐标。具体边界见[宿主说明](../../skills/knowledge/recap/references/sessions.md#host-notes)。OpenCode 的消息序号表示事件位置，可以从大于 1 的数字开始，也可以跳号。提取器保留原始位置，单独记录数字间隙。完整提取只说明已读取受支持格式的持久化快照，不能证明宿主从未删除或漏存历史。分支、附件、格式或增量前缀确有问题时，仍不能获得完整回执。
 
 提取默认排除工具输出。`--include-tools` 只读取受支持的返回内容，不读取工具输入或外部产物。因此，渲染的 HTML 可能需要另行授权读取。提取内容很少或回执标记为 `complete`，都不能证明工具相关结论已有证据。见[辅助提取](../../skills/knowledge/recap/references/sessions.md#helper-extraction)。
 

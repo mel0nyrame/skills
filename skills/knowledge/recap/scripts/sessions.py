@@ -429,25 +429,156 @@ def extract_codex(args, receipt: dict[str, Any], writer: ChunkWriter):
     receipt["source"]["prefix_sha256"] = snapshot.prefixes.get(cutoff)
 
 
+OPENCODE_BRANCH_FIELDS = ("parent_id", "fork_session_id", "fork_boundary", "revert")
+
+
+def opencode_database(database: str | None, home: str | None) -> Path:
+    if database:
+        return Path(database).expanduser().resolve()
+    if home:
+        return (Path(home).expanduser() / "opencode.db").resolve()
+    return (Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "opencode/opencode.db").resolve()
+
+
+@contextmanager
+def opencode_snapshot(path: Path) -> Iterator[tuple[sqlite3.Connection, set[str]]]:
+    if not path.is_file():
+        raise SessionError(f"OpenCode database does not exist: {path}; supply --db or a verified export")
+    try:
+        with readonly(path) as connection:
+            connection.execute("BEGIN")  # Freeze all statements to one read snapshot, including active WAL data.
+            session_columns = columns(connection, "session_v2")
+            for table, missing in (
+                ("session_message", {"id", "session_id", "type", "seq", "data"} - columns(connection, "session_message")),
+                ("session_v2", {"id"} - session_columns),
+            ):
+                if missing:
+                    raise SessionError(f"Unsupported OpenCode schema in {path}: {table} missing columns: "
+                                       + ", ".join(sorted(missing)) + "; supply a verified export")
+            yield connection, session_columns
+    except (OSError, sqlite3.Error) as exc:
+        raise SessionError(f"Cannot read OpenCode database {path}: {exc}; check the store or supply a verified export") from exc
+
+
+def opencode_session(connection: sqlite3.Connection, session_id: str, fields: list[str]) -> dict[str, Any] | None:
+    rows = connection.execute("SELECT " + ",".join(fields) + " FROM session_v2 WHERE id = ?",
+                              (session_id,)).fetchmany(2)
+    if len(rows) > 1:
+        raise SessionError(f"OpenCode session ID is not unique: {session_id}")
+    return dict(rows[0]) if rows else None
+
+
+def opencode_bounds(connection: sqlite3.Connection, session_id: str) -> sqlite3.Row:
+    return connection.execute("SELECT MIN(seq),MAX(seq),COUNT(*) FROM session_message WHERE session_id = ?",
+                              (session_id,)).fetchone()
+
+
+def opencode_root(connection: sqlite3.Connection, selected: dict[str, Any], fields: list[str],
+                  warnings: list[str]) -> dict[str, Any] | None:
+    if not any(key in fields for key in ("parent_id", "fork_session_id")):
+        warnings.append("Cannot establish root session: no parent or fork source column")
+        return None
+    current = selected
+    seen = {current["id"]}
+    while True:
+        links = {current[key] for key in ("parent_id", "fork_session_id") if current.get(key) is not None}
+        if not links:
+            if current.get("fork_boundary") is not None:
+                warnings.append(f"Cannot establish root session: fork source is missing for {current['id']}")
+                return None
+            return current
+        if len(links) != 1 or not all(isinstance(link, str) and link for link in links):
+            warnings.append(f"Cannot establish root session: ambiguous parent or fork source for {current['id']}")
+            return None
+        ancestor = links.pop()
+        if ancestor in seen:
+            warnings.append(f"Cannot establish root session: lineage cycle at {ancestor}")
+            return None
+        next_session = opencode_session(connection, ancestor, fields)
+        if next_session is None:
+            warnings.append(f"Cannot establish root session: ancestor {ancestor} was not found")
+            return None
+        seen.add(ancestor)
+        current = next_session
+
+
+def opencode_root_cutoff(connection: sqlite3.Connection, selected: dict[str, Any],
+                         root: dict[str, Any] | None) -> int | None:
+    # A fork boundary names a message in the immediate fork source, not a sequence in the root.
+    if (root is None or selected["id"] == root["id"] or selected.get("fork_session_id") != root["id"]
+            or selected.get("revert") is not None or root.get("revert") is not None):
+        return None
+    raw = selected.get("fork_boundary")
+    if not isinstance(raw, str):
+        return None
+    try:
+        boundary = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(boundary, dict) or boundary.get("type") not in ("before", "through"):
+        return None
+    message_id = boundary.get("messageID")
+    if not isinstance(message_id, str) or not message_id:
+        return None
+    rows = connection.execute("SELECT seq FROM session_message WHERE session_id = ? AND id = ?",
+                              (root["id"], message_id)).fetchmany(2)
+    if len(rows) != 1 or type(rows[0]["seq"]) is not int:
+        return None
+    seq = rows[0]["seq"]
+    if boundary["type"] == "before":
+        seq = connection.execute("SELECT MAX(seq) FROM session_message WHERE session_id = ? AND seq < ?",
+                                 (root["id"], seq)).fetchone()[0]
+    return seq if type(seq) is int and seq >= 0 else None
+
+
+def inspect_opencode(args) -> dict[str, Any]:
+    if not args.session_id.strip():
+        raise SessionError("Use a nonempty exact session ID")
+    if args.through is not None and args.through < 0:
+        raise SessionError("--through must be >= 0")
+    path = opencode_database(args.db, args.home)
+    with opencode_snapshot(path) as (connection, session_columns):
+        fields = [name for name in ("id", "title", *OPENCODE_BRANCH_FIELDS) if name in session_columns]
+        selected = opencode_session(connection, args.session_id, fields)
+        if selected is None:
+            raise SessionError("Explicit session ID was not found")
+        low, high, count = opencode_bounds(connection, args.session_id)
+        bounded = args.through is not None and high is not None and args.through < high
+        limit_sql = " AND seq <= ?" if bounded else ""
+        params = (args.session_id, args.through) if bounded else (args.session_id,)
+        last, last_user, last_assistant = connection.execute(
+            "SELECT MAX(seq), MAX(CASE WHEN type = 'user' THEN seq END),"
+            " MAX(CASE WHEN type = 'assistant' THEN seq END) FROM session_message WHERE session_id = ?"
+            + limit_sql, params).fetchone()
+        warnings = []
+        if selected.get("revert") is not None:
+            warnings.append("Selected session has revert metadata; verify the branch before extraction")
+        root = opencode_root(connection, selected, fields, warnings)
+        suggestion = opencode_root_cutoff(connection, selected, root)
+        if suggestion is None and any(selected.get(key) is not None for key in OPENCODE_BRANCH_FIELDS[:-1]):
+            warnings.append("No root cutoff verified from the stored fork boundary; do not substitute a sequence from another session")
+        return {"status": "ok", "database": str(path), "sequence_unit": "session_message.seq", "session": selected,
+                "root_session_id": root["id"] if root is not None else None, "suggested_root_through": suggestion,
+                "bounds": {"min_seq": low, "max_seq": high, "message_count": count},
+                "selection": {"requested_through": args.through,
+                              "through_available": last == args.through if args.through is not None else None,
+                              "last_seq": last, "last_user_seq": last_user, "last_assistant_seq": last_assistant},
+                "warnings": warnings}
+
+
 def extract_opencode(args, receipt: dict[str, Any], writer: ChunkWriter):
-    path = Path(args.db or args.input).expanduser() if (args.db or args.input) else (
-        Path(args.home).expanduser() / "opencode.db" if args.home else
-        Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))) / "opencode/opencode.db")
-    with readonly(path) as connection:
-        connection.execute("BEGIN")  # Freeze all statements to one read snapshot, including active WAL data.
-        if not {"id", "session_id", "type", "seq", "data"} <= columns(connection, "session_message"):
-            raise SessionError("Unsupported OpenCode message schema; supply a verified export")
-        session_columns = columns(connection, "session_v2")
-        if "id" not in session_columns:
-            raise SessionError("Unsupported OpenCode session schema; supply a verified export")
-        keys = [name for name in ("id", "parent_id", "fork_session_id", "fork_boundary", "revert") if name in session_columns]
-        meta = connection.execute("SELECT " + ",".join(keys) + " FROM session_v2 WHERE id = ?", (args.session_id,)).fetchone()
+    path = opencode_database(args.db or args.input, args.home)
+    with opencode_snapshot(path) as (connection, session_columns):
+        keys = [name for name in ("id", *OPENCODE_BRANCH_FIELDS) if name in session_columns]
+        meta = opencode_session(connection, args.session_id, keys)
         if meta is None:
             raise SessionError("Explicit session ID was not found")
-        receipt["branch"] = dict(meta)
-        if any(meta[key] is not None for key in keys if key != "id"):
-            receipt["missing"].append("Parent, fork or reverted session requires explicit branch verification")
-        bounds = connection.execute("SELECT MIN(seq),MAX(seq),COUNT(*) FROM session_message WHERE session_id = ?", (args.session_id,)).fetchone()
+        receipt["branch"] = meta
+        if any(meta.get(key) is not None for key in OPENCODE_BRANCH_FIELDS):
+            links = [f"{key}={meta[key]}" for key in ("parent_id", "fork_session_id") if meta.get(key) is not None]
+            detail = f" ({', '.join(links)})" if links else ""
+            receipt["missing"].append("Parent, fork or reverted session requires explicit branch verification" + detail)
+        bounds = opencode_bounds(connection, args.session_id)
         available = bounds[1]
         if available is None:
             raise SessionError("The selected session has no persisted messages")
@@ -683,6 +814,12 @@ def main() -> int:
     command.add_argument("--prior-receipt", help="Previous receipt used to verify unchanged prefix before a delta")
     command.add_argument("--include-tools", action="store_true", help="Include original tool-output evidence; examine it only when relevant")
     command.add_argument("--knowledge-root", help="Knowledge root whose only raw-text temporary area is .state/tmp/<new-operation>")
+    command = sub.add_parser("inspect", help="Report OpenCode session metadata and cutoff options without extraction")
+    command.add_argument("--host", required=True, choices=("opencode",))
+    command.add_argument("--session-id", required=True, help="Exact OpenCode session_v2.id")
+    command.add_argument("--db", help="Exact OpenCode source database")
+    command.add_argument("--home", help="OpenCode data directory containing opencode.db")
+    command.add_argument("--through", type=int, help="Inclusive OpenCode message sequence to check")
     command = sub.add_parser("show", help="Display one extracted JSONL chunk as wrapped text with original locators")
     command.add_argument("chunk", help="Exact extracted chunk file; display does not establish source coverage")
     command.add_argument("--ordinal", type=int, help="Show only this original ordinal within the selected chunk")
@@ -690,6 +827,9 @@ def main() -> int:
     try:
         if args.command == "show":
             print(show_chunk(Path(args.chunk).expanduser(), args.ordinal), end="")
+            return 0
+        if args.command == "inspect":
+            print(dump(inspect_opencode(args)))
             return 0
         receipt = extract(args)
     except (SessionError, OSError, UnicodeError) as exc:
