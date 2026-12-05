@@ -16,7 +16,7 @@ The [shared runner](../scripts/check_repository.py) runs regression tests, ADR v
 For a focused iteration, use the same runner to retain the shared encoding environment:
 
 ```sh
-python3 -B -m scripts.check_repository --test-pattern 'test_check_repository.py'
+python3 -B -m scripts.check_repository --test-pattern 'test_check_adr.py'
 python3 -B -m scripts.check_repository --test-pattern 'test_recap_workflow.py' --test-name revise --test-name resolve
 ```
 
@@ -24,7 +24,7 @@ python3 -B -m scripts.check_repository --test-pattern 'test_recap_workflow.py' -
 
 The [CI workflow](../.github/workflows/tests.yml) runs bundled skill script tests on Ubuntu and Windows when a PR or a push to `main` changes a skill script, its tests, or the workflow. Documentation, decision records, and PR bodies are checked locally. When adding a script test suite, include it in both the workflow triggers and test discovery.
 
-The documentation checker reads tracked and unignored Markdown, excluding intentional inputs under `tests/fixtures/`. It checks relative inline and reference-definition targets, local Markdown fragments, duplicate heading slugs, and explicit HTML anchors.
+The documentation checker reads tracked and unignored Markdown. It checks relative inline and reference-definition targets, local Markdown fragments, duplicate heading slugs, and explicit HTML anchors.
 
 Bilingual pairing covers root `README.md` / `README.zh.md` and every Markdown file under `docs/`. The entire `docs/agents/` subtree is excluded from pairing. Each file in scope needs its language counterpart and a reciprocal link.
 
@@ -37,7 +37,3 @@ The PR checker requires ordered Summary, Evidence, and Merge Danger sections; a 
 Read [review standards](../CODING_STANDARDS.md) for semantic changes and bounded tool output. Verify obligations and conditions across the main file, conditional references, metadata, and translations. Use existing tests before claiming a checker behaves differently from its documentation.
 
 Keep large API results and command logs outside the response. Extract the fields needed for the current judgment and expand on failures. A concise projection must retain the reviewed commit and evidence links.
-
-## Forward fixtures
-
-Use [the fixture procedure](../tests/scenarios/README.md) to prepare isolated projects from a committed source version. Source identity is checked against its recorded commit, including historical versions. Record model outcomes separately from preparation and mechanical checks.

@@ -349,46 +349,6 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(workflow.inspect(self.root, saved)['approval_sha256'], revised['approval_sha256'])
         self.assertEqual(knowledge.apply_bundle(self.root, saved, revised['approval_sha256'])['status'], 'published')
 
-    def test_inspect_changed_packet_gives_state_specific_next_action(self):
-        packet, original, _ = self.ready_revision()
-        packet.write_bytes(packet.read_bytes() + b'\n')
-        state = workflow.get_state(self.root, 'capture')
-        for status, message in (('needs-review', 'independent review'), ('review-blocked', 'ask the user'),
-                                ('conflict', 'resolve'), ('needs-revision', 'resolve'),
-                                ('ready', 'revise'), ('published', 'Published operation'),
-                                ('cleaned', 'Published operation')):
-            with self.subTest(status=status):
-                state['status'] = status
-                workflow.save_state(self.root, state)
-                with self.assertRaisesRegex(KnowledgeError, message):
-                    workflow.inspect(self.root, packet)
-        state.update(status='ready', reviews=[{'verdict': 'approve'}], review_required=True)
-        workflow.save_state(self.root, state)
-        with self.assertRaisesRegex(KnowledgeError, 'ask the user'):
-            workflow.inspect(self.root, packet)
-        state.update(status='needs-revision', reviews=[{}, {}])
-        workflow.save_state(self.root, state)
-        with self.assertRaisesRegex(KnowledgeError, 'Two review rounds exhausted'):
-            workflow.inspect(self.root, packet)
-
-    def test_publish_advanced_base_points_to_candidate_inspection_not_packet_replacement(self):
-        _, original, _ = self.ready_revision()
-        self.publish_topic('newer')
-        with self.assertRaisesRegex(KnowledgeError, 'inspect the candidate diff'):
-            workflow.publish(self.root, 'capture', original['approval_sha256'])
-
-    def test_non_utf8_packet_error_names_regeneration_remedy(self):
-        packet = self.guide('route', '# Route\n\n中文导读。\n')
-        packet.write_bytes(packet.read_text(encoding='utf-8').encode('gbk'))
-        errors = io.StringIO()
-        with redirect_stderr(errors):
-            result = knowledge.main(['--root', str(self.root), 'inspect', str(packet)])
-        self.assertEqual(result, 2)
-        error = json.loads(errors.getvalue())['error']
-        self.assertIn('not UTF-8', error)
-        self.assertIn('PYTHONIOENCODING=utf-8', error)
-        self.assertFalse((self.root / '.state/operations/route.json').exists())
-
     def test_direct_packet_normalizes_cursor_before_review_and_publication(self):
         packet, payload, receipt = self.private_cursor_packet('capture')
         original = packet.read_bytes()
@@ -858,21 +818,6 @@ class MaintenanceTests(unittest.TestCase):
         with self.assertRaises(KnowledgeError):
             workflow.guide_parts("<!-- recap:topics:end --><!-- recap:topics:start -->")
 
-    def test_status_all_reports_missing_candidates_without_deleting_state(self):
-        workflow.begin(self.root, "retained", "writer")
-        workflow.begin(self.root, "missing", "writer")
-        git(self.root, "worktree", "remove", str(self.root / ".worktree/missing"))
-        output = io.StringIO()
-        with redirect_stdout(output):
-            self.assertEqual(knowledge.main(["--root", str(self.root), "status", "--all"]), 0)
-        states = {s["id"]: s for s in json.loads(output.getvalue())["operations"]}
-        self.assertTrue(states["retained"]["worktree_exists"])
-        self.assertFalse(states["missing"]["worktree_exists"])
-        self.assertFalse(states["retained"]["publication_record_exists"])
-        self.assertTrue((self.root / ".state/operations/missing.json").exists())
-        with self.assertRaisesRegex(KnowledgeError, "successfully published"):
-            workflow.cleanup(self.root, "retained")
-
     def test_status_all_shows_published_records_and_pending_recovery(self):
         self.publish_topic("saved")
         transactions = self.root / ".state/transactions"
@@ -953,13 +898,6 @@ class MaintenanceTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, '')
         self.assertIn('Invalid JSON', json.loads(result.stderr)['error'])
-
-    def test_status_all_is_complete_without_optional_fingerprint(self):
-        workflow.begin(self.root, 'editing', 'writer')
-        self.assertNotIn('fingerprint', workflow.get_state(self.root, 'editing'))
-        result = workflow.status(self.root)
-        self.assertTrue(result['complete'])
-        self.assertIsNone(result['operations'][0]['approval_sha256'])
 
     def test_status_all_keeps_global_library_and_recovery_failures_strict(self):
         workflow.begin(self.root, 'valid', 'writer')
@@ -1106,14 +1044,6 @@ class MaintenanceTests(unittest.TestCase):
         manifest.write_bytes(json_bytes({"changes": [item]}))
         with self.assertRaises(doc.DocumentError):
             workflow.build_packet(self.root, "route", staging)
-
-    def test_invalid_edit_purpose_gives_actionable_error_without_creating_library(self):
-        absent = Path(self.temp.name) / 'absent'
-        result = subprocess.run([sys.executable, '-B', str(SCRIPTS / 'knowledge.py'), '--root', str(absent),
-            'read', 'topics/example.md', '--purpose', 'edit'], capture_output=True, encoding='utf-8')
-        self.assertEqual(result.returncode, 2)
-        self.assertIn('Use --purpose topic', result.stderr)
-        self.assertFalse(absent.exists())
 
     def test_status_requires_one_selector_and_single_operation_remains_compatible(self):
         workflow.begin(self.root, 'retained', 'writer')

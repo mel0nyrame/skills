@@ -16,7 +16,7 @@ Review descriptions for distinct invocation branches and the body for execution 
 
 Run the [repository checks](docs/maintaining.md#checks) for mechanical errors. Review whether the Summary visual explains the actual diff and whether Before/After evidence supports the stated behavior. Use the [PR writing guidance](docs/engineering/pr.md) for the body.
 
-Behavior records identify the supplied source commit and hashes, actual outputs, checks, and uncovered branches. Historical results remain bound to their recorded source. ADRs preserve validation conclusions, decision-relevant evidence, and limitations; prefer PR Evidence or test reports for routine exact counts. If an ADR needs exact counts, identify the validated commit alongside them and describe them as a snapshot rather than current repository totals. Do not refresh historical counts merely because unrelated work changes the totals. New instruction behavior needs its own run; prepared inputs and passing structural tests are not model results. See [forward fixtures](tests/scenarios/README.md).
+Behavior records identify the supplied source commit and hashes, actual outputs, checks, and uncovered branches. Historical results remain bound to their recorded source. ADRs preserve validation conclusions, decision-relevant evidence, and limitations; prefer PR Evidence or test reports for routine exact counts. If an ADR needs exact counts, identify the validated commit alongside them and describe them as a snapshot rather than current repository totals. Do not refresh historical counts merely because unrelated work changes the totals. New instruction behavior needs its own run; prepared inputs and passing structural tests are not model results.
 
 ## Bounded tool output
 
