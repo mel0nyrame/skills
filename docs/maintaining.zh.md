@@ -20,9 +20,9 @@ python3 -B -m scripts.check_repository --test-pattern 'test_check_repository.py'
 python3 -B -m scripts.check_repository --test-pattern 'test_recap_workflow.py' --test-name revise --test-name resolve
 ```
 
-`--test-pattern` 将测试文件名 glob 传给 unittest discovery（`-p`）。每个 `--test-name` 传入区分大小写的测试名称子串或 glob（`-k`）；重复名称按“或”匹配，范围仍限于选中的文件。选中测试通过后仍运行 ADR 和文档检查，任何失败仍会停止后续检查。核对报告的测试数量；选择条件拼错可能选不中测试。筛选运行不等于全量验证。不传选择条件时，入口和 CI 保持原有完整检查顺序。交付前运行不带筛选的命令；应预留数分钟，避免过短的工具超时中断正常检查。
+`--test-pattern` 将测试文件名 glob 传给 unittest discovery（`-p`）。每个 `--test-name` 传入区分大小写的测试名称子串或 glob（`-k`）；重复名称按“或”匹配，范围仍限于选中的文件。选中测试通过后仍运行 ADR 和文档检查，任何失败仍会停止后续检查。核对报告的测试数量；选择条件拼错可能选不中测试。筛选运行不等于全量验证。不传选择条件时，本地入口运行全部仓库检查。交付前运行不带筛选的命令；应预留数分钟，避免过短的工具超时中断正常检查。
 
-[CI 工作流](../.github/workflows/tests.yml)在 Ubuntu 和 Windows 上使用同一检查入口。推送到 `main`，或创建 PR、更新 PR 分支、重新打开 PR、将 PR 标记为可评审时，运行完整矩阵。没有 PR 的功能分支推送不运行矩阵。PR 事件还会检查正文。编辑 PR 标题或正文后，只重新检查正文结构，不重复运行完整矩阵。
+当 PR 或推送到 `main` 的改动涉及技能脚本、脚本测试或工作流本身时，[CI 工作流](../.github/workflows/tests.yml)在 Ubuntu 和 Windows 上运行技能脚本测试。文档、决策记录和 PR 正文在本地检查。新增脚本测试套件时，同时更新工作流的触发路径和测试发现规则。
 
 文档检查器读取 Git 已跟踪和未被忽略的 Markdown，排除 `tests/fixtures/` 下的刻意构造输入。检查范围包括相对路径的行内链接、引用定义、Markdown 锚点、重复标题锚点和显式 HTML 锚点。
 

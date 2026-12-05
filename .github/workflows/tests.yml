@@ -1,35 +1,37 @@
-name: Repository checks
+name: Skill script tests
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'skills/**/scripts/**'
+      - 'tests/test_check_adr.py'
+      - 'tests/test_recap_*.py'
+      - '.github/workflows/tests.yml'
   pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
+    paths:
+      - 'skills/**/scripts/**'
+      - 'tests/test_check_adr.py'
+      - 'tests/test_recap_*.py'
+      - '.github/workflows/tests.yml'
 
 permissions:
   contents: read
 
 jobs:
   unittest:
-    if: github.event.action != 'edited'
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: '0'
+      PYTHONIOENCODING: utf-8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: python -B -m scripts.check_repository
-
-  pr-body:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: python -B -m scripts.check_pr_body --event "$GITHUB_EVENT_PATH"
+          python-version: '3.12'
+      - run: python -B -m unittest discover -s tests -p 'test_check_adr.py' -v
+      - run: python -B -m unittest discover -s tests -p 'test_recap_*.py' -v
