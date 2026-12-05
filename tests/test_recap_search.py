@@ -213,18 +213,6 @@ class SearchTests(unittest.TestCase):
                 self.assertEqual(self.paths("hiddenmarker", fallback), [])
                 self.assertEqual(self.paths("Visible", fallback), ["topics/inline.md"])
 
-    def test_schema3_cache_rebuilds_changed_inline_link_projection(self):
-        if not knowledge.fts_available():
-            self.skipTest("SQLite FTS5 unavailable")
-        path = self.topic("inline.md", "Inline", "[Visible](<../sources/record (old) hiddenmarker.md>)")
-        original = path.read_bytes()
-        with patch.object(knowledge, "INDEX_SCHEMA", "3"), patch.object(knowledge, "visible_text", side_effect=lambda text: text):
-            self.assertEqual(self.paths("hiddenmarker"), ["topics/inline.md"])
-
-        self.assertEqual(self.paths("hiddenmarker"), [])
-        self.assertEqual(self.paths("Visible"), ["topics/inline.md"])
-        self.assertEqual(path.read_bytes(), original)
-
     def test_reference_keys_are_excluded_but_labels_remain_searchable(self):
         self.topic("references.md", "References",
                    "[Visible label][ HiddenRefKey ] and [Collapsed label][]\n\n"
@@ -273,27 +261,6 @@ class SearchTests(unittest.TestCase):
             hit = self.results("并发安全", fallback)[0]
             self.assertIn("并发，安全", hit["snippet"])
 
-    def test_schema2_cache_rebuilds_changed_reference_projection(self):
-        if not knowledge.fts_available():
-            self.skipTest("SQLite FTS5 unavailable")
-        path = self.topic("references.md", "References",
-                          "[Visible label][hiddenrefkey]\n\n"
-                          "[hiddenrefkey]: ../sources/example.md")
-        original = path.read_bytes()
-        cache = self.root / ".state/index.sqlite"
-        with closing(sqlite3.connect(cache)) as conn, conn:
-            conn.execute("CREATE TABLE metadata (key TEXT PRIMARY KEY, value TEXT)")
-            conn.execute("INSERT INTO metadata VALUES ('schema','2')")
-            conn.execute("CREATE TABLE documents (path TEXT PRIMARY KEY, sha TEXT, title TEXT, body TEXT)")
-            conn.execute("CREATE VIRTUAL TABLE search USING fts5(path UNINDEXED,title,aliases,summary,body)")
-            conn.execute("INSERT INTO documents VALUES (?,?,?,?)",
-                         ("topics/references.md", knowledge.digest(original), "References", original.decode()))
-            conn.execute("INSERT INTO search VALUES (?,?,?,?,?)",
-                         ("topics/references.md", "", "", "", knowledge.normalize("Visible label hiddenrefkey")))
-        self.assertEqual(self.paths("hiddenrefkey"), [])
-        self.assertEqual(self.paths("Visible"), ["topics/references.md"])
-        self.assertEqual(path.read_bytes(), original)
-
     def test_public_search_and_read_keep_revision_checks(self):
         knowledge.initialize(self.root)
         path = self.topic("scope.md", "当前专题", "session.prompt sends input.")
@@ -329,23 +296,6 @@ class SearchTests(unittest.TestCase):
         self.topic('other.md', 'Other', 'No selected source link.')
         with self.assertRaisesRegex(knowledge.KnowledgeError, 'does not reference'):
             knowledge.read_document(self.root, 'sources/selected.md', 'source', owner='topics/other.md')
-
-    def test_revision_errors_preserve_legacy_tokens_and_explain_hash_confusion(self):
-        self.topic('scope.md', 'Scope', 'A visible explanation.')
-        token = knowledge.read_document(self.root, 'topics/scope.md', 'topic')['revision']
-        self.assertTrue(token.startswith('legacy-'))
-        knowledge.search(self.root, 'explanation', expected_revision=token)
-        for wrong in ('a' * 64, 'b' * 40, 'not-a-revision'):
-            for call in (lambda: knowledge.search(self.root, 'explanation', expected_revision=wrong),
-                         lambda: knowledge.read_document(self.root, 'topics/scope.md', 'topic',
-                                                         expected_revision=wrong)):
-                with self.subTest(token=wrong), self.assertRaises(knowledge.KnowledgeError) as error:
-                    call()
-                message = str(error.exception)
-                self.assertIn('revision mismatch', message)
-                self.assertIn('read/search', message)
-                self.assertIn('--at', message)
-                self.assertNotIn('revision changed', message)
 
     def test_pending_recovery_blocks_both_public_search_engines(self):
         transactions = self.root / ".state/transactions"

@@ -17,7 +17,7 @@ claude plugin validate .claude-plugin/plugin.json --strict
 claude plugin validate .claude-plugin/marketplace.json --strict
 ```
 
-These commands run regression tests, validate active decisions and documentation, preview skill discovery without installing, and validate Claude manifests. See [maintenance checks](docs/maintaining.md) for PR-body and forward-fixture commands.
+These commands run regression tests, validate active decisions and documentation, preview skill discovery without installing, and validate Claude manifests. See [maintenance checks](docs/maintaining.md) for PR-body checks.
 
 ## Style and Naming
 
@@ -27,7 +27,7 @@ Follow existing four-space Python and two-space JSON/YAML indentation. Keep `SKI
 
 ## Testing Expectations
 
-Use Python's standard-library `unittest`; name files `tests/test_*.py` and methods `test_*`. Cover executable changes with behavioral regression tests. ADR checker changes must preserve English/Chinese compatibility, invalid-input rejection, and archive exclusions. Documentation edits require link, anchor, and bilingual-pair checks.
+Use Python's standard-library `unittest`; name files `tests/test_*.py` and methods `test_*`. Keep `tests/` for behavioral regression tests of bundled skill scripts. ADR checker changes must preserve English/Chinese compatibility, invalid-input rejection, and archive exclusions. Documentation edits require link, anchor, and bilingual-pair checks.
 
 Packaging changes must still discover ten bundled skills. Verify actual Claude/Codex discovery in isolated configuration directories; schema validation alone is insufficient.
 

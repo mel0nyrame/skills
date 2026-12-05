@@ -40,7 +40,7 @@ The assistant establishes the selected conversation, branch, and inspected cover
 
 It prepares topic bodies and necessary source records. Coverage gaps and unread attachments remain visible. Locators support traceability, but deleting the original chat leaves only retained excerpts independently inspectable; full replay is not guaranteed.
 
-The capture workflow has six stages: establish coverage, develop topics, select writing guidance, prepare a candidate, integrate and review, then publish and verify. Each stage states its completion condition. The [command checklist](../../skills/knowledge/recap/references/checklist.md) supplies the ordinary helper sequence.
+Establish source coverage, develop topics, prepare a candidate, integrate and review it, then publish and verify. Select writing guidance during topic development. The [command checklist](../../skills/knowledge/recap/references/checklist.md) supplies the ordinary helper sequence.
 
 References are selected by the current step: source recovery, continuity, topic fields, source fields, approval or recovery. A short source uses the same coverage and publication checks. Topic summaries select relevant reading before the assistant opens full topics.
 

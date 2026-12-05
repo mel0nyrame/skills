@@ -129,7 +129,7 @@ def check(root):
         cwd=root, check=True, capture_output=True,
     )
     files = [root / name for name in sorted(set(result.stdout.decode('utf-8').split('\0')))
-             if name and not name.startswith('tests/fixtures/')]
+             if name]
     errors = []
     anchors_for = cache(read_anchors)
     for path in files:

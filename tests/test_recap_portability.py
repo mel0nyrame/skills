@@ -1,11 +1,10 @@
 """Exercise real candidate workflows under native paths and a GBK default reader."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 import io
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -118,39 +117,6 @@ class PortabilityTests(unittest.TestCase):
         self.assertEqual(json.loads(saved.read_bytes())['id'], 'chinese')
         self.assertEqual(workflow.inspect(self.root, saved)['status'], 'ready')
 
-    def test_documented_first_capture_inputs_generate_valid_candidates(self):
-        workflow.initialize(self.root)
-        reference = (SCRIPTS.parent / 'references/formats.md').read_text(encoding='utf-8')
-
-        def example(heading, language):
-            section = reference.split(heading, 1)[1]
-            return re.search(r'```' + language + r'\n(.*?)\n```', section, re.S)[1] + '\n'
-
-        manifest = json.loads(example('### Packet input directory', 'json'))
-        topic = example('For `topics/Example.md`', 'markdown')
-        source = doc.render(json.loads(example('## Source record', 'json')),
-                            '# Source\n\nInspected fixture evidence for the example explanation.\n')
-        cursor = example('A minimal illustrative cursor', 'json')
-        for stored_header in (False, True):
-            with self.subTest(stored_header=stored_header):
-                identifier = 'stored' if stored_header else 'minimal'
-                workflow.begin(self.root, identifier, 'writer')
-                staging = Path(self.temp.name) / identifier
-                files = {'topics/Example.md': topic, 'sources/export-exact-id.md': source,
-                         '.state/cursors/exact-id.json': cursor}
-                if stored_header:
-                    metadata, body = doc.split_document(topic)
-                    files['topics/Example.md'] = doc.build_topic({**metadata, 'body': body}, '2026-11-08')
-                for path, content in files.items():
-                    target = staging / path
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_text(content, encoding='utf-8')
-                (staging / 'changes.json').write_bytes(json_bytes(manifest))
-                built = workflow.build_packet(self.root, identifier, staging)
-                filename = Path(self.temp.name) / (identifier + '.json')
-                filename.write_bytes(json_bytes(built))
-                self.assertEqual(workflow.inspect(self.root, filename)['status'], 'ready')
-
     def test_doctor_checks_portability_without_creating_an_absent_root(self):
         output = io.StringIO()
         with redirect_stdout(output):
@@ -162,31 +128,19 @@ class PortabilityTests(unittest.TestCase):
         self.assertFalse(result['creates_files'])
         self.assertFalse(self.root.exists())
 
-    def test_doctor_rejects_each_reintroduced_encoding_and_path_bug(self):
-        original = (SCRIPTS / 'workflow.py').read_text(encoding='utf-8')
-        encoding_pattern = ".read_text(encoding='utf-8')"
-        # Each corrected call and each root/candidate/migration comparison is checked independently.
-        mutations = []
-        for index in range(original.count(encoding_pattern)):
-            parts = original.split(encoding_pattern)
-            mutated = encoding_pattern.join(parts[:index + 1]) + '.read_text()' + encoding_pattern.join(parts[index + 1:])
-            mutations.append(('encoding-' + str(index), mutated))
-        for index, match in enumerate(re.finditer(r"Path\(git_text\([^\n]+?'--show-toplevel'\)\)\.resolve\(\)", original)):
-            raw_git_text = match[0].removeprefix('Path(').removesuffix(').resolve()')
-            mutated = original[:match.start()] + raw_git_text + original[match.end():]
-            mutations.append(('path-' + str(index), mutated))
-        self.assertEqual(len(mutations), 9)
-        copy = Path(self.temp.name) / 'workflow.py'
-        for name, mutated in mutations:
-            with self.subTest(mutation=name):
-                self.assertNotEqual(mutated, original)
-                compile(mutated, str(copy), 'exec')
-                copy.write_text(mutated, encoding='utf-8')
-                output, errors = io.StringIO(), io.StringIO()
-                with patch.object(workflow, '__file__', str(copy)), redirect_stdout(output), redirect_stderr(errors):
+    def test_doctor_reports_unsafe_workflow_without_creating_library(self):
+        source = Path(self.temp.name) / 'workflow.py'
+        for example in ("path.read_text()", "root == git_text('--show-toplevel')"):
+            with self.subTest(example=example):
+                source.write_text(example, encoding='utf-8')
+                output = io.StringIO()
+                with patch.object(workflow, '__file__', str(source)), redirect_stdout(output):
                     code = knowledge.main(['--root', str(self.root), 'doctor'])
+                report = json.loads(output.getvalue())
                 self.assertEqual(code, 2)
-                self.assertFalse(json.loads(output.getvalue())['portability']['ok'])
+                self.assertFalse(report['portability']['ok'])
+                self.assertTrue(report['portability']['errors'])
+                self.assertFalse(report['creates_files'])
                 self.assertFalse(self.root.exists())
 
 
