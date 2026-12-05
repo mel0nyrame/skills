@@ -17,9 +17,11 @@ Set a unique `OP`, the actual writer `ID`, a separate `INPUT` directory and a `P
 | 3 | `inspect PACKET` | Candidate validates; inspect its diff, source coverage and returned `approval_sha256`. |
 | 4 | `integrate OP` | Candidate includes newer formal changes. If conflicts or review are required, follow [operations](operations.md#independent-review). |
 | 5 | `publish OP --approved-sha256 HASH` | Use the latest candidate hash. Reserved changes also need the user's exact approval through `approve OP FILE`. |
-| 6 | `cleanup OP --sync` | Re-read saved knowledge and test retrieval first. Clean only this published operation and attempt [private GitHub sync](operations.md#private-github-sync). Add `--temp` for eligible temporary extraction. Omit `--sync` for local-only capture or when library rules disallow transfer. |
+| 6 | `cleanup OP` | Re-read saved knowledge and test retrieval first. This cleans only the matching, successfully published operation and branch; add `--temp` for eligible temporary extraction. Sync is a separate decision below. |
 
 The packet command above is for POSIX shells, including Git Bash on Windows. For Windows PowerShell or any shell that transcodes redirection, use the [binary-output method](operations.md#utf-8-redirected-output); the environment setting alone cannot prevent shell transcoding.
+
+Sync follows the [capture cleanup boundary](capture.md#5-publish-verify-and-clean-up). Append `--sync` only when the library already has a qualified private GitHub remote and the user or library rules allow transfer; that call pins the push to this operation's exact published commit. With no remote, ask once before running any command that creates one, as [confirm once](setup.md#confirm-once) describes, and keep the cleanup local until the user confirms. A remote that is public, internal, ambiguous or otherwise unsupported is a destination problem: stop and report it instead of creating or switching repositories.
 
 Inspect substantive prose with the [standalone reading check](knowledge.md#built-in-writing-contract). Use the contract for the current step:
 

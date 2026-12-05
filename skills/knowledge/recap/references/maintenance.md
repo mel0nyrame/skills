@@ -7,7 +7,7 @@ Use this route for corrections, evidence review, guide edits, retained work, int
 - **Research navigation:** for an explicitly selected external directory, [research inventory](operations.md#research-inventory) prints navigation without inferring capture status.
 - **Evidence maintenance:** review dates trigger checking, not automatic invalidation. Reconcile evidence without erasing unresolved disagreement.
 - **Recovery:** follow [interrupted publication](operations.md#publication-and-interrupted-recovery) before further library reads or writes. Successful historical corrections become new candidates and commits, preserving later valid work.
-- **Sync retry:** a failed sync found during maintenance is retried through [private GitHub setup and sync](setup.md#confirm-once).
+- **Sync retry:** when inspection finds a failed sync, report its commit, failure and the retry path in [private GitHub setup and sync](setup.md#retry-sync). Run the retry only when the user explicitly asks.
 
 A correction to published prose uses the [publication flow](operations.md#prepare-and-publish) with its evidence, approval and review rules.
 

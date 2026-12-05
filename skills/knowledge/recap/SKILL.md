@@ -18,7 +18,7 @@ For a new empty library, follow [first-capture setup](references/checklist.md#fi
 
 ## Route the request
 
-An explicit invocation with no task captures the current conversation. Match any other request to one route. Ask one clarifying question before selecting a route when the request names no workflow, such as `$recap 看一下` or a subject with no verb. The route owns its steps, approval gates, failure handling and completion checks.
+An explicit invocation with no task captures the current conversation. Match any other request to one route. Ask one clarifying question when the request names no workflow, names one only loosely, or could belong to more than one route, such as `$recap 看一下` or a subject with no verb. The user's answer is the first route action: an unclear request does not yet initialize or migrate a library, search or read topics, publish, or touch a remote. The chosen route then owns its steps, approval gates, failure handling and completion checks.
 
 | Request | Route |
 | --- | --- |
