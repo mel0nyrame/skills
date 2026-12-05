@@ -1,21 +1,13 @@
 ---
 name: project-prose
-description: Use when writing, editing, or reviewing technical documents, comments, decision records, agent instructions, prompts, or diagnostics for factual accuracy, complete contracts, and independence from private conversation, review, or draft context.
+description: Use when drafting or reviewing technical documents, comments, decisions, agent instructions, prompts, or diagnostics against project facts and contracts.
 ---
 
 # Project Prose
 
-Write technical prose a reader can use and verify from the current project. Preserve its facts, obligations, and necessary conditions.
-
 ## 1. Check the text against the project
 
-For each questionable passage, ask:
-
-> Can a reader with only the current repository resolve the references and verify the claims?
-
-Inspect the relevant code, configuration, tests, and authoritative documents. Replace private conversation or review references with the actual contract. Qualify unresolved facts instead of inventing behavior. A resolvable link earns its place when it helps readers understand or maintain the system.
-
-Look for these problems and apply the corresponding repair:
+Verify questionable claims against code, configuration, tests, and authoritative documents accessible to the reader.
 
 | Problem | Repair |
 | --- | --- |
@@ -29,8 +21,6 @@ Look for these problems and apply the corresponding repair:
 Judge meaning rather than deleting keywords. Stable issues, standards, incident evidence, alternatives, suppression reasons, and measurement boundaries can remain when they help future maintenance.
 
 ## 2. Edit the explanation's owner
-
-Keep each explanation in its authoritative location:
 
 | Information | Owner |
 | --- | --- |
@@ -58,4 +48,4 @@ Use direct present-tense statements, explicit actors, and one main action per se
 
 Read the complete document without the old passage or chat. Check related passages, resolve retained references, and inspect the diff for lost obligations, duplicated reasons, or unsupported claims. Run the documentation, generation, translation, lint, and behavior checks applicable to the changed surface.
 
-Report the edits, checks actually run, and unresolved facts or deferred work. A keyword search alone does not establish semantic correctness.
+Report the edits, checks actually run, and unresolved facts or deferred work.

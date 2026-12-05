@@ -5,7 +5,7 @@ description: Use when reviewing Git changes, committing, pushing, recording Git 
 
 # Project Git
 
-Perform the authorized delivery stages. Commits, pushes, PR/MR publication, and external tracker edits have separate scopes; a request for one stage does not authorize later stages.
+Handle commits, pushes, PR/MR publication, and tracker edits only within their separately authorized scopes.
 
 ## 1. Inspect scope and evidence
 
@@ -17,7 +17,7 @@ Check changed prose against current repository facts and references, and affecte
 
 ## 2. Commit the requested changes
 
-Group changes by intentions that can be explained and reverted independently. Keep tests, lockfiles, migrations, and generated outputs with the source they support. Before committing on an ordinary project's default branch, switch to a compliant work branch. Coordinate renaming pushed or shared branches explicitly.
+Split the diff into [independently revertible groups](references/CONVENTIONS.md#logical-groups). On an ordinary project's default branch, switch to a [work branch](references/CONVENTIONS.md#branches) before committing.
 
 For each group:
 
@@ -29,7 +29,7 @@ Include repository-required delivery records with their implementation. Read [re
 
 ## 3. Push the requested commits
 
-Follow pre-push rules. Verify remote, target branch, upstream, and outgoing commits; establish the normal upstream on the first push. Reuse still-valid checks unless policy requires another run.
+Follow pre-push rules. Verify remote, target branch, upstream, and outgoing commits; establish the normal upstream on the first push.
 
 Keep hooks enabled. Force pushes, history rewrites, and remote-ref deletion need explicit target-and-scope authorization. On failure, preserve a recoverable state and report completed actions, sanitized errors, and the smallest repair.
 
@@ -37,4 +37,4 @@ Keep hooks enabled. Force pushes, history rewrites, and remote-ref deletion need
 
 Use the external [pr skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr) for the body and project conventions for the title. Report a missing writing dependency as an incomplete step.
 
-Create or update the request through available platform tools using the authorized repository, base, head, and scope. If platform access is unavailable, retain the draft and report the gap. Verify the hosted result before reporting completion or a PR/MR URL. Comments and other tracker writes require their own explicit scope.
+Create or update the request through available platform tools using the authorized repository, base, head, and scope. If platform access is unavailable, retain the draft and report the gap. Verify the hosted result before reporting completion or a PR/MR URL.

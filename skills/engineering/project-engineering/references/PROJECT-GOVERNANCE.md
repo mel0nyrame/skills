@@ -1,6 +1,6 @@
 # Project knowledge governance
 
-Read when creating or extending instructions, engineering documents, capability entries, indexes, or gates. Project policy takes precedence.
+Use the project’s ownership rules first.
 
 ## Information owners
 
