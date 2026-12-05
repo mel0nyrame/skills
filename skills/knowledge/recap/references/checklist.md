@@ -21,7 +21,7 @@ Set a unique `OP`, the actual writer `ID`, a separate `INPUT` directory and a `P
 
 The packet command above is for POSIX shells, including Git Bash on Windows. For Windows PowerShell or any shell that transcodes redirection, use the [binary-output method](operations.md#utf-8-redirected-output); the environment setting alone cannot prevent shell transcoding.
 
-Sync follows the [capture cleanup boundary](capture.md#5-publish-verify-and-clean-up). Append `--sync` only when the library already has a qualified private GitHub remote and the user or library rules allow transfer; that call pins the push to this operation's exact published commit. With no remote, ask once before running any command that creates one, as [confirm once](setup.md#confirm-once) describes, and keep the cleanup local until the user confirms. A remote that is public, internal, ambiguous or otherwise unsupported is a destination problem: stop and report it instead of creating or switching repositories.
+Sync is not a checklist step. Follow the [capture cleanup boundary](capture.md#5-publish-verify-and-clean-up), which owns the transfer decision and any repeated `cleanup OP --sync` call.
 
 Inspect substantive prose with the [standalone reading check](knowledge.md#built-in-writing-contract). Use the contract for the current step:
 

@@ -14,7 +14,7 @@ Resolve helpers relative to this file. The root is explicit `--root`, then `RECA
 
 Default retrieval covers **formal `topics/**/*.md` only**. Use bounded helper reads/search. Read the guide for routes, the changelog for changes, and a source only through the exact link in its owning topic. Open drafts, operation state, Git history or candidate worktrees only for the selected capture, review or recovery.
 
-For a new empty library, follow [first-capture setup](references/checklist.md#first-capture). Existing libraries use the reviewed baseline/migration workflow in [operations](references/operations.md#migrate-an-existing-library); preserve existing prose, dates and sources. If Python or Git is unavailable, retain a draft rather than bypassing the publisher. FTS5 absence permits an explicit topics-only text-search fallback.
+Capture owns library preparation: a new empty root follows [first-capture setup](references/checklist.md#first-capture), and a populated root follows the reviewed [migration](references/operations.md#migrate-an-existing-library). Query, setup and maintenance require an existing library and do not initialize or migrate one. If Python or Git is unavailable, retain a draft rather than bypassing the publisher. FTS5 absence permits an explicit topics-only text-search fallback.
 
 ## Route the request
 
