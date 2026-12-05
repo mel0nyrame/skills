@@ -28,9 +28,9 @@ Complete when every significant theme/correction and every source interval is ac
 
 Search current topics and use [library routes](references/knowledge.md#library-shape) to select relevant topics by question and applicability. Read their bodies before merging. Apply the [writing contract](references/knowledge.md#built-in-writing-contract) and [evidence rules](references/knowledge.md#evidence-and-scope). Verify central, volatile or disputed external claims against inspected primary evidence or actual tests.
 
-Complete when proposed topics distinguish supported claims, synthesis and pending claims. A newer chat or user agreement does not establish truth.
-
 Match available writing skills to the audience and artifact. Load callable guidance through its supplied locator; otherwise use the built-in contract. Preserve evidence, coverage and machine fields.
+
+Complete when the proposed topics follow the selected guidance and distinguish supported claims, synthesis and pending claims. A newer chat or user agreement does not establish truth.
 
 ### 3. Prepare a candidate
 
