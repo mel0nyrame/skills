@@ -2,7 +2,7 @@
 
 ## Resume from the topic
 
-Use records found through [discovery](../SKILL.md#locate-rules-and-records), follow replacement links, and recover the current conclusion, rejected candidates and reasons, open questions, and implementation evidence. Refresh discovery when new information could reveal another relevant record. Consult archives for needed historical evidence.
+Use records found through [discovery](../SKILL.md#locate-rules-and-records), follow replacement links, and recover the current conclusion, rejected candidates and reasons, open questions, and implementation evidence.
 
 When reopening a choice, state changed conditions and which earlier reasons still hold. Pending proposals provide context, not execution permission.
 
@@ -22,4 +22,4 @@ Write a current synthesis. Keep pending candidates and unknowns explicit. A sepa
 
 Use the project lifecycle or [default states](LIFECYCLE.md#default-states). Distinguish evaluation, selection, and implementation. A topic may contain settled constraints and rejected candidates while its overall choice remains proposed.
 
-Before pausing or closing, confirm that meaningful progress is saved and the next agent can identify what remains open. After implementation, replace plans with delivered facts and evidence while preserving the reasons. A discussion can end with an unresolved proposal.
+Before pausing or closing, confirm that meaningful progress is saved and the next agent can identify what remains open. After implementation, replace plans with delivered facts and evidence while preserving the reasons.

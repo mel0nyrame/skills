@@ -5,8 +5,6 @@ description: Use to capture or resume durable design discussions, maintain decis
 
 # Project ADR
 
-Preserve decision topics so another agent can recover the choice, reasons, evaluated alternatives, and open questions without the original conversation.
-
 ## Decide whether a record is useful
 
 Follow project creation criteria. Otherwise, record a topic when future maintainers could reasonably reopen it, its reasons cannot be recovered from code or current documentation, or forgetting them could reintroduce a tempting mistake. Apply this test to lasting engineering choices, including architecture, data, security, tooling, and process.
@@ -25,19 +23,17 @@ Read [project integration](references/PROJECT-INTEGRATION.md) for requested ongo
 
 ## Capture discussion progress
 
-For a design discussion or its resumption, read [discussion capture](references/DISCUSSIONS.md). Preserve meaningful progress before pausing, with selected conclusions, recommendations, open questions, and implementation evidence distinguishable.
+When starting or resuming a design discussion, use [discussion capture](references/DISCUSSIONS.md) to checkpoint the topic before pausing.
 
 ## Maintain current facts and decisions
 
-Before adding or updating a record, read [record maintenance](references/RECORDS.md#maintain-a-record) and compare active same-topic records with current implementation and inbound links.
-
-Reuse the topic owner for evolving candidates and selection of a pending choice. For a replaced selected choice, follow project replacement rules; the default creates a linked successor, even if the predecessor was unimplemented. Preserve unique reasons during partial or full replacement. Every new record needs a same-topic review conclusion; extend review beyond affected topics only when requested.
+Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Extend review beyond them only when requested.
 
 Before archive or deletion, read [the retirement protocol](references/LIFECYCLE.md#archive-or-delete). Keep archived bodies frozen and preserve pending actions when lifecycle work exceeds authorization.
 
 ## Write a complete decision
 
-Before drafting, read [record writing](references/RECORDS.md#write-a-record). Preserve valid project templates and existing representations. Without conventions, use one `docs/adr/YYYY-MM-DD-kebab-title.md` per topic, the project's language, and the default four-section format.
+Before drafting, use [record writing](references/RECORDS.md#write-a-record) for template selection, filename, and required content.
 
 When the project lacks a lifecycle convention and uses the default format, read [default states](references/LIFECYCLE.md#default-states) before assigning one. Determine state from selection, implementation evidence, and replacement relationships. A recommendation remains a proposal; acceptance alone grants no execution permission.
 
@@ -47,4 +43,4 @@ Review every affected active record for required content, accurate state, preser
 
 Run project checks. For the default English or Chinese structure without a matching checker, run [check_adr.py](scripts/check_adr.py) on affected files or the decision directory. Other valid formats use project-specific checks or individual review; preserve their format.
 
-Complete when meaningful progress is persisted, affected records and replacement links are synchronized, authorized lifecycle work is finished, and required checks pass. Report changed records, actual check results, and evidence or integration gaps. Mechanical checks cover structure, state values, and local link paths; review establishes truthful reasons and a usable handoff.
+Report changed records, check results, and remaining evidence or integration gaps.

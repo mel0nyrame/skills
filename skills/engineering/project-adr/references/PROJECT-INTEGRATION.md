@@ -8,11 +8,9 @@ Locate the actual instruction source, decision directory, template, lifecycle, a
 
 Reuse a detailed rule owner; otherwise place the contract in the decision directory's `README.md`. Cover creation criteria, naming, format, retrieval, capture, synchronization, replacement, and archival. Use project actions and paths so the contract works without an external skill installation.
 
-Complete when standing instructions point to one discoverable contract and record directory.
-
 ## 2. Add the standing trigger
 
-Merge a short rule into the existing instructions, adapting paths and language:
+Merge a short rule into the existing instructions. Adapt the language and resolve paths relative to that entry point:
 
 ```markdown
 ## Decision maintenance
@@ -25,9 +23,7 @@ facts and replacement links with implementation; validate before delivery.
 See [decision rules](docs/adr/README.md) for criteria, format, lifecycle, and checks.
 ```
 
-Use paths relative to the actual entry point. Keep detailed criteria with the contract owner and preserve authorization boundaries. All workflows reuse it; external discussion skills remain unchanged. `project-adr` owns record content and lifecycle; `project-engineering` supplies investigation and implementation triggers.
-
-Complete when future agents can discover retrieval, capture, and maintenance rules from project instructions.
+Verify that the link reaches the shared contract and record directory. Leave external discussion skills unchanged.
 
 ## 3. Integrate focused checks
 
