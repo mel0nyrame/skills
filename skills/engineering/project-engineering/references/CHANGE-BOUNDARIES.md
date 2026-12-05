@@ -1,16 +1,8 @@
 # Conditional change boundaries
 
-Read the matching section when a change affects generated artifacts or persistent data. Project rules own the actual entry points and validation commands.
-
 ## Generated artifacts
 
-For generated OpenAPI, Protobuf, ORM types, database structures, clients, documentation, compiled assets, configuration, or prompts:
-
-```text
-Locate owner → edit owner → regenerate → review derived diff
-```
-
-By default, change generated or derived artifacts through their owner rather than patching files that regeneration will overwrite. Confirm the source/generated relationship and supported generation command before editing. Completion requires synchronized source and derived outputs, reviewed generated changes, and the applicable generation checks, or an explicit unresolved limitation.
+Identify the source and supported generation command before editing. Change the source, regenerate its outputs, inspect the derived diff, and run generation checks. Report any output you could not synchronize or verify.
 
 ## Persistent data
 
