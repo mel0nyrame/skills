@@ -2,7 +2,7 @@
 
 English | [简体中文](recap.zh.md) · [All guides](../README.md)
 
-`recap` turns a selected conversation into topic documents preserving explanations, reasons, procedures, and sources. It also queries existing topics and maintains selected knowledge. Use it for material you will need to understand again, such as debugging methods, engineering decisions, and repeatable procedures.
+`recap` turns a selected conversation into topic documents preserving explanations, reasons, procedures, and sources. It also queries existing topics and maintains selected knowledge. Use it for material you will need to understand again, such as debugging methods, engineering decisions, and repeatable procedures. The [entry point](../../skills/knowledge/recap/SKILL.md) routes one explicit request to capture, query, private-repository setup and sync, or maintenance.
 
 A long conversation may cover two independent questions and later correct one conclusion. The resulting knowledge should explain each topic, identify the correction, and show what supports the current account. A chat date or a few conclusions alone cannot do that.
 
@@ -30,7 +30,7 @@ Git commits. Wait for my confirmation for those steps. Leave this project's Git
 state untouched.
 ```
 
-This uses the collection's Codex plugin. Use `$recap` standalone or `/skills:recap` in Claude Code. Invocation is explicit; ordinary conversation does not automatically trigger capture.
+This uses the collection's Codex plugin. Use `$recap` standalone or `/skills:recap` in Claude Code. Invocation is explicit; ordinary conversation does not automatically trigger capture. A bare `$recap` with no task captures the current conversation. A request that names no workflow, such as "look at this", gets one clarifying question before any workflow starts.
 
 ## Follow capture into publication
 
@@ -50,9 +50,9 @@ Formal updates use a candidate worktree and checks. Concurrent changes to the sa
 
 ## Synchronize to private GitHub
 
-After a verified capture, recap automatically attempts to push the formal library branch and its full Git history. If the library has no remote, the helper uses authenticated `gh` to create a private `recap-knowledge` repository. If it has a remote, the helper pushes only to a single verifiable private GitHub destination. It does not upload temporary branches or uncommitted material.
+After a verified capture with a configured GitHub remote, recap pushes the formal library branch and its full Git history to that one verifiable private destination. If the library has no remote, recap asks once whether to create a private `recap-knowledge` repository and push; the one answer covers both repository creation and transfer of the formal branch history. It does not upload temporary branches or uncommitted material.
 
-The history can include old material no longer present in the current files. Say “Save locally only” in the capture request to skip transfer. If sync fails, the local save remains available. Use the [sync commands](../../skills/knowledge/recap/references/operations.md#private-github-sync) to configure a different repository name or retry without recapturing.
+The history can include old material no longer present in the current files. Say “Save locally only” in the capture request to skip transfer. If sync fails, the local save remains available. A declined or deferred setup keeps the local save and the question is not repeated in that conversation. Use the [sync commands](../../skills/knowledge/recap/references/operations.md#private-github-sync) to configure a different repository name, set up a repository, or retry without recapturing; an explicit setup-and-sync or retry runs the existing flow without another confirmation.
 
 ## Create the 拾知 personal bot
 
