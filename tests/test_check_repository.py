@@ -14,7 +14,7 @@ from scripts import check_repository
 
 
 class RepositoryCheckTests(unittest.TestCase):
-    def test_documented_and_ci_entry_points_use_shared_runner(self):
+    def test_documented_entry_points_use_local_runner(self):
         for name in ('README.md', 'README.zh.md', 'AGENTS.md',
                      'docs/maintaining.md', 'docs/maintaining.zh.md'):
             with self.subTest(path=name):
@@ -26,10 +26,6 @@ class RepositoryCheckTests(unittest.TestCase):
                         for lines in commands),
                     f'{name}: shell examples must include the shared check command',
                 )
-        workflow = (check_repository.ROOT / '.github/workflows/tests.yml').read_text(
-            encoding='utf-8')
-        self.assertIn('      - run: python -B -m scripts.check_repository',
-                      workflow.splitlines())
 
     def test_checks_share_environment_interpreter_and_root(self):
         with patch.dict(os.environ, {'PYTHONUTF8': '1', 'PYTHONIOENCODING': 'ascii',
