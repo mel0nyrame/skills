@@ -1,6 +1,6 @@
 """Exercise real candidate workflows under native paths and a GBK default reader."""
 
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import redirect_stdout
 import io
 import json
 import os
@@ -130,12 +130,18 @@ class PortabilityTests(unittest.TestCase):
 
     def test_doctor_reports_unsafe_workflow_without_creating_library(self):
         source = Path(self.temp.name) / 'workflow.py'
-        source.write_text("path.read_text()\nroot == git_text('--show-toplevel')\n", encoding='utf-8')
-        errors = io.StringIO()
-        with patch.object(workflow, '__file__', str(source)), redirect_stderr(errors), redirect_stdout(io.StringIO()):
-            code = knowledge.main(['--root', str(self.root), 'doctor'])
-        self.assertEqual(code, 2)
-        self.assertFalse(self.root.exists())
+        for example in ("path.read_text()", "root == git_text('--show-toplevel')"):
+            with self.subTest(example=example):
+                source.write_text(example, encoding='utf-8')
+                output = io.StringIO()
+                with patch.object(workflow, '__file__', str(source)), redirect_stdout(output):
+                    code = knowledge.main(['--root', str(self.root), 'doctor'])
+                report = json.loads(output.getvalue())
+                self.assertEqual(code, 2)
+                self.assertFalse(report['portability']['ok'])
+                self.assertTrue(report['portability']['errors'])
+                self.assertFalse(report['creates_files'])
+                self.assertFalse(self.root.exists())
 
 
 if __name__ == '__main__':
