@@ -1,18 +1,14 @@
 # Routine publication checklist
 
-Use `python3 "$SKILL_DIR/scripts/knowledge.py" --root "$ROOT" COMMAND`. Global options precede the command. Resolve these paths from the selected skill and library. Read the root's reader rules, then run `doctor` once to check capabilities and known portability patterns without initialization. It statically checks `workflow.py` for explicit UTF-8 reads and resolved Git path comparisons. `portability.ok: false` includes line-specific errors and exits 2; success is not an end-to-end library health guarantee.
+Use `python3 "$SKILL_DIR/scripts/knowledge.py" --root "$ROOT" COMMAND`. Global options precede the command. Run `doctor` before initialization. Resolve any reported portability errors first.
 
 ## First capture
 
 After `doctor` passes, initialize only a new empty root with `init`, then read its generated `AGENTS.md`. Existing populated roots require [migration](operations.md#migrate-an-existing-library).
 
-Complete when the library is initialized and its reader rules have been read.
-
 ## Publication commands
 
-Start after source coverage and topic development are complete and writing guidance is selected. First and repeated captures use the same sequence. Set a unique `OP`, the actual writer `ID`, a separate `INPUT` directory and a `PACKET` file outside formal paths. The [input-directory example](formats.md#packet-input-directory) supplies the initial topic/source/cursor batch.
-
-A new operation starts with `begin`; query `status OP` when its state is needed. Use the [inventory](operations.md#locate-retained-operations) when locating retained work or recovery journals.
+Set a unique `OP`, the actual writer `ID`, a separate `INPUT` directory and a `PACKET` file outside formal paths. The [input-directory example](formats.md#packet-input-directory) supplies the initial topic/source/cursor batch.
 
 | Order | Command | Completion criterion |
 | --- | --- | --- |
@@ -46,10 +42,6 @@ Group independent reads of these selected sections, the extraction receipt and c
 If `inspect` fails after writing candidate material, retain that operation and inspect its status/diff before retrying. The candidate may be dirty even though nothing was published. Do not reset or clean the formal root to repair a candidate.
 
 - Read a topic with `--purpose topic`, including before editing it.
-- Start retained-work inventory with `status --all --summary`; check `complete` and per-entry errors, then use `status OP` and `diff OP`. Directory presence does not prove candidate validity.
 - If the author check finds a defect in an ordinary `ready` candidate without approval or reviews, use [candidate revision](operations.md#revise-an-unapproved-candidate), then inspect the revised diff and latest hash. Keep defective candidates unpublished. Conflicts and reviewer rejections still use `resolve`.
-- Updates use hashes from the operation base, not whichever revision is currently published. `packet` computes them.
-- Topics use `document`; sources and capture cursors use `content`.
-- Guide input is only the introduction before the managed topic catalog. It requires user approval.
 - Preserve listed ignored files outside the candidate before retrying; never automatically prune them.
 - Never change a partial receipt to complete by clearing its gaps. Re-extract with the supported adapter or disclose unresolved coverage.

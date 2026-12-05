@@ -6,7 +6,7 @@ Use `scripts/knowledge.py --root ROOT COMMAND`; global options precede the comma
 
 1. Run `doctor`; read the root's reader rules. Initialize only a new empty root. Prepare a reviewed migration for an existing root.
 2. Choose a unique safe operation ID and the writer's actual host agent ID. Run `begin OP --writer-id ID`. Its worktree is `ROOT/.worktree/OP`, with a temporary branch. Keep original extraction separately in `ROOT/.state/tmp/OP/<new-extraction>`.
-3. Read relevant formal files with returned hashes/revisions. Prepare the [declared inputs](formats.md#packet-input-directory) and run `packet OP --from-dir DIR`, saving stdout outside formal paths; direct structured packets remain supported. Generation computes base hashes without inspecting, committing or publishing. `inspect PACKET` validates it, writes and commits only candidate material, and returns `approval_sha256`. If the author check finds a defect in an ordinary ready candidate, follow [candidate revision](#revise-an-unapproved-candidate) before publication. The old v1 arbitrary-write bundle is intentionally rejected.
+3. Read relevant formal files with returned hashes/revisions. Prepare the [declared inputs](formats.md#packet-input-directory) and run `packet OP --from-dir DIR`, saving stdout outside formal paths; direct structured packets remain supported. Generation computes base hashes without inspecting, committing or publishing. `inspect PACKET` validates it, writes and commits only candidate material, and returns `approval_sha256`. If the author check finds a defect in an ordinary ready candidate, follow [candidate revision](#revise-an-unapproved-candidate) before publication.
 4. Run `integrate OP` before publication if the formal revision advanced. Disjoint authored files integrate automatically; both writers changing the same file requires independent review even when Git finds no textual conflict. `status OP` reports state; `diff OP` exposes the candidate diff. If `conflict`, read the exact candidate files and author all reported replacements in a resolution file; run `resolve OP FILE`.
 5. Complete the [standalone reading check](knowledge.md#built-in-writing-contract) for every new or substantively changed topic, then satisfy any independent review below. For a reserved change, show the exact candidate diff to the user, then record its approval with `approve OP FILE`. Program flags include guide-introduction updates, archive, source-contribution removal and removal/rewriting of over 30% of a body of at least 200 characters. This is a conservative mechanical trigger, not a semantic proof. Agent judgment must also flag broad restructuring or changes to the user's non-factual judgment. Approval receipt fields are `candidate_sha256` and a nonempty `evidence_locator` for the user's approval.
 6. Publish with `publish OP --approved-sha256 HASH`, or `apply PACKET --approved-sha256 HASH`. Use the latest candidate hash, not the packet's file hash. A changed main revision requires integration and renewed inspection/review; bypassing the old-version check is not a retry.
@@ -37,7 +37,7 @@ The UTF-8 replacement file has the same `{"changes": [...]}` shape as `resolve`.
 
 Revision validates the proposed topic/source/cursor relationships before writing, commits the candidate, rebuilds catalogs, recomputes reserved reasons and returns a new `approval_sha256`. A rejected cursor relationship leaves the candidate and saved operation unchanged, so corrected input can be retried. It preserves the base, authored set and review history; it does not force independent review. Reserved changes still require the user's exact approval. Re-read the revised prose and diff, integrate any newer formal changes and publish with the latest candidate hash. Old packet bytes no longer match; use `publish OP`, not `apply` with the original packet.
 
-The revision result also includes `packet_json`: the exact canonical packet string whose UTF-8 bytes match the returned `packet_sha256`. Save these bytes without reformatting or newline conversion to retain a verifiable packet. `inspect` can replay this revised packet, and `apply` can publish it with the latest candidate hash. This does not reopen candidate replacement through `inspect`. For example, substitute the selected paths and operation:
+The revision result also includes `packet_json`: the exact canonical packet string whose UTF-8 bytes match the returned `packet_sha256`. Save these bytes without reformatting or newline conversion to retain a verifiable packet. `inspect` can replay this revised packet, and `apply` can publish it with the latest candidate hash. For example, substitute the selected paths and operation:
 
 ```python
 import json
@@ -53,7 +53,7 @@ revision = json.loads(result.stdout)
 Path("revised-packet.json").write_bytes(revision["packet_json"].encode("utf-8"))
 ```
 
-Recorded user approval or any review history blocks this author-only path. `conflict` and `needs-revision` still use `resolve`, with independent review and its existing round bound. Revision is not approval withdrawal or a way to bypass a completed review.
+For `conflict` or `needs-revision`, use `resolve` and follow the [independent review rules](#independent-review).
 
 ## UTF-8 redirected output
 
@@ -76,11 +76,11 @@ with open("packet.json", "wb") as output:
                    env={**os.environ, "PYTHONIOENCODING": "utf-8"}, stdout=output, check=True)
 ```
 
-Check command success and parse the saved file as UTF-8 before inspection. Changing the reader's encoding after saving does not repair incorrectly encoded bytes. This setting controls CLI output, not source coverage or host deletion permissions. It also applies to piped or redirected `status` and `diff` output: mojibake there does not establish damaged library files. On packet decode failure, regenerate the file with UTF-8 output rather than changing the JSON reader's encoding.
+Check command success and parse the saved file as UTF-8 before inspection. On decode failure, regenerate it with UTF-8 output. Use the same output encoding for piped or redirected `status` and `diff`.
 
 ## Locate retained operations
 
-Start with `status --all --summary` when locating retained work or interrupted transactions. It keeps every operation, error and recovery journal while omitting hashes and worktree paths. Read `complete` and `recovery_required`, then use `status OP` and `diff OP` for the selected operation. A new capture uses `begin OP`; it needs no full historical inventory. The compact form reduces output, not inventory work or validation.
+Start with `status --all --summary` when locating retained work or interrupted transactions. It keeps every operation, error and recovery journal while omitting hashes and worktree paths. Read `complete` and `recovery_required`, then use `status OP` and `diff OP` for the selected operation. A new capture uses `begin OP`; it needs no full historical inventory.
 
 `status OP` retains its strict single-operation output. `status --all` reads recovery journals first, then reports retained operations, including cleaned/published records, their base/candidate revisions, directory/branch presence and publication-record presence in HEAD. A failed operation read produces an `id`/`error` entry instead of hiding other operations or recovery information. `complete: false` means at least one entry could not be inspected; inspect this field even when the CLI returns 0 for a successful inventory. Invalid library metadata or unreadable recovery journals still fail the command instead of reporting an empty recovery list. Missing optional fingerprints are valid for editing operations.
 
@@ -121,7 +121,7 @@ Publication creates one formal commit containing the allowlisted files and its c
 
 Run `recover OP` after interruption. If the formal branch still points to the old commit, recovery restores only this operation's proven old/new bytes and index entries. If it points to the new commit, recovery verifies and finishes publication. A changed file, staged entry or later branch prevents unsafe recovery; retain evidence and report it. Completed version history remains in Git. Only this operation's duplicate backups may be removed after a verified successful commit. Existing pre-Git history remains intact.
 
-To correct a successfully published version, inspect the selected Git version/diff (`read PATH --purpose history --at EXACT_COMMIT`, with `--owner` for sources) and author a new maintenance candidate. Preserve later valid edits; use the normal evidence, user-preview and review rules. Do not reset the entire library to cancel one operation. History is not automatically rewritten or expired. Recap transfers history off-device only through [GitHub sync](#private-github-sync). Git history may retain corrected/deleted text and temporary candidate objects; erasure is a separately authorized task. Local Git alone is not an off-device backup or an unconditional power-loss guarantee.
+To correct a successfully published version, inspect the selected Git version/diff (`read PATH --purpose history --at EXACT_COMMIT`, with `--owner` for sources) and author a new maintenance candidate. Preserve later valid edits; use the normal evidence, user-preview and review rules. Do not reset the entire library to cancel one operation. History is not automatically rewritten or expired. Recap transfers history off-device only through [GitHub sync](#private-github-sync). Git history may retain corrected/deleted text and temporary candidate objects; erasure is a separately authorized task.
 
 ## Migrate an existing library
 
