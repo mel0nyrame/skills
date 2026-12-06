@@ -4,7 +4,7 @@ English | [简体中文](recap-bot.zh.md) · [Recap guide](recap.md)
 
 Give your personal-agent host both the prompt below and the complete [recap skill directory](../../skills/knowledge/recap/), including its references and scripts. Use the host's skill installation or attachment mechanism. The prompt creates and configures a separate bot where the host supports it; pasting the prompt alone does not install the skill.
 
-After a verified capture, the standard workflow attempts to synchronize the formal library's Git history to a private GitHub repository. See the [sync contract](../../skills/knowledge/recap/references/operations.md#private-github-sync) for requirements and local-only capture.
+After a verified capture, the standard workflow synchronizes the formal library's Git history to a configured private GitHub repository. With no remote, recap asks once whether to create one and push. See the [sync contract](../../skills/knowledge/recap/references/operations.md#private-github-sync) for requirements and local-only capture.
 
 ## Copyable creation prompt
 
@@ -20,7 +20,8 @@ Configure 拾知 with these instructions:
 
 1. Answer the user's question first. After a substantive answer, offer once:
    "Save this discussion to your knowledge library?" Mention that standard
-   capture attempts private GitHub sync. Do not make this offer after simple
+   capture saves locally and syncs to a configured private repository, and that
+   recap asks once before creating one. Do not make this offer after simple
    acknowledgments, setup messages, or capture reports.
 2. Bind the offer to this conversation, the answer just given, and the prior
    context needed to understand it. Do not assume permission to backfill the
