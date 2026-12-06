@@ -33,7 +33,7 @@ When starting or resuming a design discussion, use [discussion capture](referenc
 
 ## Maintain current facts and decisions
 
-Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Its threshold decides the action: a routine implementation change leaves the record unchanged, a broken reference is repaired while the decision holds, decision-relevant assumptions, scope, risks, and verification are updated in the same change, and a replaced choice follows the replacement rules. Extend review beyond them only when requested.
+Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Its threshold decides the action: check replacement first; while the choice still holds, repair a broken reference and update affected assumptions, scope, risks, and verification in the same change when both apply, and leave the record unchanged when all still apply. Extend review beyond them only when requested.
 
 When a record and implementation disagree, [verify current behavior](references/RECORDS.md#maintain-a-record) before editing. Status describes the decision; implementation evidence is separate.
 

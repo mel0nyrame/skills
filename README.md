@@ -116,7 +116,7 @@ codex plugin add skills@mel0nyrame-skills
 - `wait-what` is explicitly invoked to re-explain a response in the user's current language. It requires no glossary file or external service.
 - `recap` is explicitly invoked. It preserves both `disable-model-invocation: true` and the Codex implicit-invocation opt-out.
 - `project-git` keeps separate authorization for commits, pushes, and PR/MR operations. It checks project rules and consistent structured commit history before falling back to Chinese commit descriptions. Explicit task instructions take precedence.
-- `project-adr` follows project conventions first. It records a choice only when reversal is costly, current sources do not preserve the reason, and alternatives were evaluated; routine implementation changes leave records unchanged. Its default checker accepts complete English and Chinese schemas and preserves archive exclusions.
+- `project-adr` follows project conventions first; the [usage guide](docs/engineering/project-adr.md) covers when to create or update a record. Its default checker accepts complete English and Chinese schemas and preserves archive exclusions.
 - `project-engineering` and `project-git` use the separately installed upstream `pr` skill for PR/MR descriptions. They report its absence rather than silently installing it.
 - Firecrawl and TinyFish guidance requires the corresponding MCP server to be configured separately. This package provides skills and dependency metadata; it does not bundle server configuration or credentials.
 

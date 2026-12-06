@@ -31,15 +31,16 @@ Use a maintenance request when an existing record or implementation changes:
 ```text
 $skills:project-adr
 Inspect existing decisions about uploaded-file storage. If the choice changed,
-record new reasons and real alternatives, and link old and new records. If a
-reference broke, repair it. If decision-relevant assumptions, scope, risks, or
-verification changed, update those passages and state what remains unverified.
+record new reasons and real alternatives, and link old and new records. While
+the choice still holds, repair a broken reference and update decision-relevant
+assumptions, scope, risks, or verification in the same change when both apply,
+stating what remains unverified.
 Show the proposed file changes first. Do not archive or delete other records.
 ```
 
 Use `$project-adr` standalone or `/skills:project-adr` in Claude Code. Ordinary discussions and external interview skills use the same project rules and topic owner; neither requires editing the external skill.
 
-Before proposing or implementing related work, the assistant searches active records and reads relevant choices, rejection reasons, and unresolved questions. Changed conditions can justify reconsideration, with the earlier reasons still visible. `project-adr` owns records; `project-engineering` supplies investigation and implementation-synchronization triggers. Ongoing behavior requires [project integration](../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md), not just installation.
+Before proposing or implementing related work, the assistant searches active records and reads relevant choices, rejection reasons, and unresolved questions. Changed conditions can justify reconsideration, with the earlier reasons still visible. `project-adr` owns records; `project-engineering` supplies investigation and verification triggers. Ongoing behavior requires [project integration](../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md), not just installation.
 
 ## Understand the file output
 
@@ -82,7 +83,7 @@ The assistant reads [default-state definitions](../../skills/engineering/project
 
 ## Maintain records only where the decision changes
 
-A routine implementation change leaves a record unchanged when the decision, its evidence, and its references still apply. A file move that breaks a reference needs only the link repaired. When a change affects the decision's assumptions, scope, risks, or verification evidence, update those passages in the same change and state what remains unverified. A changed choice needs a clear relationship with the earlier decision. Partial replacement can leave unique reasons in both records; deleting the older record for tidiness would lose them.
+A routine implementation change leaves a record unchanged when the decision, its evidence, and its references still apply. Check replacement first. While the choice still holds, a move that breaks a reference is repaired; when the same change also affects the decision's assumptions, scope, risks, or verification evidence, update those passages too and state what remains unverified. A change that affects only those passages with valid references updates only them. A changed choice needs a clear relationship with the earlier decision; its replacement also repairs affected references and updates decision-relevant facts. Partial replacement can leave unique reasons in both records; deleting the older record for tidiness would lose them.
 
 When a record and implementation disagree, verify current behavior from implementation, effective configuration, and applicable tests. Use the record for the chosen constraint and rationale, then look for an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence does not resolve. A record's state is decision metadata; implementation needs separate evidence.
 

@@ -116,7 +116,7 @@ codex plugin add skills@mel0nyrame-skills
 - `wait-what` 仅由用户显式调用，使用用户当前的语言重新解释回答，不依赖词汇表文件或外部服务。
 - `recap` 仅由用户显式调用。保留 `disable-model-invocation: true` 和 Codex 禁止隐式调用的设置。
 - `project-git` 分别检查 commit、push 和 PR/MR 操作的授权。先检查项目规则和稳定的结构化提交历史，再决定是否使用中文默认说明。用户对本次任务的明确要求优先。
-- `project-adr` 优先遵守目标项目约定。只在反转代价高、当前资料无法保存理由、且评估过真实备选方案时新建记录；例行实现变化不改记录。默认检查器接受完整的英文或中文结构，并保留归档排除规则。
+- `project-adr` 优先遵守目标项目约定；创建与维护条件见[使用指南](docs/engineering/project-adr.zh.md)。默认检查器接受完整的英文或中文结构，并保留归档排除规则。
 - `project-engineering` 和 `project-git` 的 PR/MR 正文编写依赖单独安装的上游 `pr`。依赖缺失时报告缺口，不静默安装。
 - Firecrawl 和 TinyFish Skill 需要分别配置对应 MCP 服务。项目仅提供 Skill 和依赖元数据，不包含服务配置或凭据。
 

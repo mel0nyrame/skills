@@ -32,16 +32,17 @@ Engineering documents own current operating details; decisions own the reasons f
 
 ## Maintain a record
 
-Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Apply the first matching rule:
+Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Check replacement first, then apply every obligation that holds:
 
 | Situation | Action |
 | --- | --- |
-| Routine implementation change; the decision, its evidence, and its references still apply | Leave the record unchanged |
-| A reference broke while the decision still holds | Repair the reference |
-| A change affects the decision's assumptions, scope, risks, or verification evidence | Update those passages in the same change and state what remains unverified |
-| A selected or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons |
+| A selected or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons. Repair affected references and update decision-relevant facts in the same change. |
+| The decision still holds, and both a reference and decision-relevant facts need attention | Repair the reference and update those passages in the same change; state what remains unverified. |
+| The decision still holds, and only a reference broke | Repair the reference |
+| The decision still holds, and only assumptions, scope, risks, or verification evidence changed | Update those passages in the same change; state what remains unverified |
+| The decision, its evidence, and its references still apply | Leave the record unchanged |
 
-A pending choice that is selected, or evolving candidates and open questions, update the existing topic owner under the third rule. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
+Selecting a pending choice, or evolving candidates and open questions, updates the existing topic owner while the choice still holds. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
 
 Reopening evaluation alone does not establish replacement. Review active same-topic records for every new record, including replacement of an accepted but unimplemented choice. Record the resulting relationship or independence. Preserve files and pending actions when consolidation or retirement exceeds authorization.
 
