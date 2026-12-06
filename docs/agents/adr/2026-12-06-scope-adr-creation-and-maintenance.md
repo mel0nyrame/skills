@@ -1,6 +1,6 @@
 # Scope decision record creation and maintenance
 
-Status: accepted
+Status: implemented
 
 ## Problem
 
@@ -28,4 +28,22 @@ Align the skill entry point and its discussion and integration references, the `
 
 Agents can skip edits that only mirror routine implementation details. Decision records still explain why a choice exists, where it applies, and when to reconsider it. A strict gate can hide useful context if the issue or discussion cannot be found later, so preserve durable progress for qualifying topics before pausing.
 
-Verify the instruction changes through isolated agent runs. Cover a routine refactor and a consequential trade-off at creation time, project criteria taking precedence, a rename with working links, a move with a broken link, invalidated evidence or narrower scope, an authorized replacement, and a discrepancy with ambiguous authorization. Check that a paused proposal and a selected but unfinished choice remain distinguishable from shipped behavior. Run the repository checks separately for structure and links. Implementation and these behavior checks are pending.
+Verify the instruction changes through isolated agent runs. Cover a routine refactor and a consequential trade-off at creation time, project criteria taking precedence, a rename with working links, a move with a broken link, invalidated evidence or narrower scope, an authorized replacement, and a discrepancy with ambiguous authorization. Check that a paused proposal and a selected but unfinished choice remain distinguishable from shipped behavior. Run the repository checks separately for structure and links.
+
+### Implementation
+
+Implemented in the instruction files at commit `032ac4a` on `refactor/project-adr-scope-47`. The [skill entry point](../../../skills/engineering/project-adr/SKILL.md), [discussion reference](../../../skills/engineering/project-adr/references/DISCUSSIONS.md), [integration reference](../../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md), `project-engineering` verification trigger, this repository's standing instructions and [decision guide](README.md), and the English and Chinese usage guides carry the creation conditions, the four maintenance branches, and the evidence check for discrepancies. Default lifecycle, directory, replacement, archival, and checker behavior are unchanged.
+
+### Validation
+
+`python3 -B -m scripts.check_repository` passed the test, ADR, and documentation checks. Isolated producers with a fresh context and only the supplied skill files covered a routine refactor, a consequential initial choice, project criteria taking precedence, a rename with working references, a move with a broken link, a narrower scope with stale verification evidence, an authorized replacement, an unresolved discrepancy, a paused proposal beside a selected but partially implemented choice, and a low-value checkpoint. No covered run edited a routine record, inflated a state, or recorded a proposal below the project's threshold. Runs supplied the instruction files identified below. Generated test artifacts stayed inside their fixtures, and temporary probes did not change the validated instruction files.
+
+| Supplied instruction file at `032ac4a` | SHA-256 |
+| --- | --- |
+| `SKILL.md` | `0884e54706a976c4937f01c9f8965d78d9be0ca43de7d40d1c9c9310fd70ca48` |
+| `references/DISCUSSIONS.md` | `9aaf6b741751f5530b61081a56535cba08ce947b741dd2c6d56baa7cb1655c29` |
+| `references/LIFECYCLE.md` | `2ba83c2aa20dca7044aff4a5ce3229579c3bdd0a955f196c68816ace22fb1872` |
+| `references/RECORDS.md` | `5116bea3eaafa5b2117225dd3c3765a99a22732dc89bf9cd27a94d437192465e` |
+| `references/PROJECT-INTEGRATION.md` | `11a167b1d31561bfdc30563ae7e2190a884f76d962732ef9b0ed2f759b767879` |
+
+Limits: these were single-turn fixtures with a named project and supplied skill, so they do not measure automatic skill invocation, multi-turn discussion continuation, or model variance. Each scenario ran once. One producer left generated `__pycache__` files in its fixture, and the discrepancy review used temporary SQLite probes outside the project directory. No real decision directory, remote service, or user repository was changed.
