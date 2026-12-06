@@ -40,9 +40,9 @@ Compare affected records with current code, configuration, tests, documentation,
 | The decision still holds, and both a reference and decision-relevant facts need attention | Repair the reference and update those passages in the same change; state what remains unverified. |
 | The decision still holds, and only a reference broke | Repair the reference |
 | The decision still holds, and only assumptions, scope, risks, or verification evidence changed | Update those passages in the same change; state what remains unverified |
-| The decision, its evidence, and its references still apply | Leave the record unchanged |
+| A routine implementation change, with no reference repair or decision-relevant update needed | Leave the record unchanged |
 
-Selecting a pending choice, or evolving candidates and open questions, updates the existing topic owner while the choice still holds. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
+Meaningful discussion progress, including a substantial proposal with no choice selected yet, and selecting a pending candidate maintain the existing topic owner; [discussion capture](DISCUSSIONS.md) owns that checkpoint. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
 
 Reopening evaluation alone does not establish replacement. Review active same-topic records for every new record, including replacement of an accepted but unimplemented choice. Record the resulting relationship or independence. Preserve files and pending actions when consolidation or retirement exceeds authorization.
 

@@ -1,6 +1,6 @@
 ---
 name: project-adr
-description: Use to capture or resume durable design discussions, maintain decision records when implementation affects a decision, or establish project decision maintenance.
+description: Use to capture or resume durable design discussions, review or maintain decision records, or establish project decision maintenance.
 ---
 
 # Project ADR
@@ -10,7 +10,7 @@ description: Use to capture or resume durable design discussions, maintain decis
 Follow project creation criteria first. Without them, record a lasting engineering choice only when all three hold:
 
 - Reversing the choice would carry meaningful cost.
-- Current project sources do not preserve the reason.
+- The rationale is hard to recover from current project sources.
 - Genuine alternatives were evaluated, or are being evaluated for a substantial proposal.
 
 Read these criteria before the first offer or write, including a discussion checkpoint. Keep a routine proposal in its issue or discussion, and reuse the existing topic record for qualifying progress. Apply the test to architecture, data, security, tooling, and process choices.
@@ -33,7 +33,7 @@ When starting or resuming a design discussion, use [discussion capture](referenc
 
 ## Maintain current facts and decisions
 
-Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Its threshold decides the action: check replacement first; while the choice still holds, repair a broken reference and update affected assumptions, scope, risks, and verification in the same change when both apply, and leave the record unchanged when all still apply. Extend review beyond them only when requested.
+Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. It owns the replacement, reference-repair, update, and routine-change branches. When discussion also produces durable progress, use [discussion capture](references/DISCUSSIONS.md) on the same topic owner. Extend review beyond affected topics only when requested.
 
 When a record and implementation disagree, [verify current behavior](references/RECORDS.md#maintain-a-record) before editing. Status describes the decision; implementation evidence is separate.
 
