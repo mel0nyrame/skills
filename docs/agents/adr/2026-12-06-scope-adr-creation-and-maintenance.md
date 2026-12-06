@@ -32,11 +32,13 @@ Verify the instruction changes through isolated agent runs. Cover a routine refa
 
 ### Implementation
 
-Implemented in the instruction files at commit `032ac4a` on `refactor/project-adr-scope-47`. The [skill entry point](../../../skills/engineering/project-adr/SKILL.md), [discussion reference](../../../skills/engineering/project-adr/references/DISCUSSIONS.md), [integration reference](../../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md), `project-engineering` verification trigger, this repository's standing instructions and [decision guide](README.md), and the English and Chinese usage guides carry the creation conditions, the four maintenance branches, and the evidence check for discrepancies. Default lifecycle, directory, replacement, archival, and checker behavior are unchanged.
+Implemented in the instruction files at commit `032ac4a` on `refactor/project-adr-scope-47`. The [skill entry point](../../../skills/engineering/project-adr/SKILL.md), [discussion reference](../../../skills/engineering/project-adr/references/DISCUSSIONS.md), [integration reference](../../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md), `project-engineering` verification trigger, this repository's standing instructions and [decision guide](README.md), and the English and Chinese usage guides carry the creation conditions, the maintenance threshold, and the evidence check for discrepancies. Default lifecycle, directory, replacement, archival, and checker behavior are unchanged. Commit `e9fc897` clarified the maintenance table so replacement is checked first and a broken reference and decision-relevant changes receive both actions in the same change, and corrected the Chinese creation wording and the summary links.
 
 ### Validation
 
-`python3 -B -m scripts.check_repository` passed the test, ADR, and documentation checks. Isolated producers with a fresh context and only the supplied skill files covered a routine refactor, a consequential initial choice, project criteria taking precedence, a rename with working references, a move with a broken link, a narrower scope with stale verification evidence, an authorized replacement, an unresolved discrepancy, a paused proposal beside a selected but partially implemented choice, and a low-value checkpoint. No covered run edited a routine record, inflated a state, or recorded a proposal below the project's threshold. Runs supplied the instruction files identified below. Generated test artifacts stayed inside their fixtures, and temporary probes did not change the validated instruction files.
+`python3 -B -m scripts.check_repository` passed the test, ADR, and documentation checks. Isolated producers with a fresh context and only the supplied skill files exercised the scenarios below. No covered run edited a routine record, inflated a state, recorded a proposal below the project's threshold, or skipped a required repair or update when maintenance conditions overlapped.
+
+The initial run supplied the files at `032ac4a` and covered a routine refactor, a consequential initial choice, project criteria taking precedence, a rename with working references, a move with a broken link, a narrower scope with stale verification evidence, an authorized replacement, an unresolved discrepancy, a paused proposal beside a selected but partially implemented choice, and a low-value checkpoint.
 
 | Supplied instruction file at `032ac4a` | SHA-256 |
 | --- | --- |
@@ -46,4 +48,14 @@ Implemented in the instruction files at commit `032ac4a` on `refactor/project-ad
 | `references/RECORDS.md` | `5116bea3eaafa5b2117225dd3c3765a99a22732dc89bf9cd27a94d437192465e` |
 | `references/PROJECT-INTEGRATION.md` | `11a167b1d31561bfdc30563ae7e2190a884f76d962732ef9b0ed2f759b767879` |
 
-Limits: these were single-turn fixtures with a named project and supplied skill, so they do not measure automatic skill invocation, multi-turn discussion continuation, or model variance. Each scenario ran once. One producer left generated `__pycache__` files in its fixture, and the discrepancy review used temporary SQLite probes outside the project directory. No real decision directory, remote service, or user repository was changed.
+The follow-up run supplied the files at `e9fc897` and covered both overlapping conditions and the affected branches: a retained decision with a broken reference and a narrowed scope in one change; an authorized replacement with a moved reference and a changed policy fact; a broken reference alone; a decision-relevant scope change with valid references; a routine rename; and a read-only discrepancy review. In the overlapping cases one change repaired the reference and updated the affected passages, and replacement created a linked successor instead of updating the retired record in place.
+
+| Supplied instruction file at `e9fc897` | SHA-256 |
+| --- | --- |
+| `SKILL.md` | `a394d726db12533dc9bc8a1418a87a09dbb80ce0232061bb23c30cc8d7886861` |
+| `references/DISCUSSIONS.md` | `9aaf6b741751f5530b61081a56535cba08ce947b741dd2c6d56baa7cb1655c29` |
+| `references/LIFECYCLE.md` | `2ba83c2aa20dca7044aff4a5ce3229579c3bdd0a955f196c68816ace22fb1872` |
+| `references/RECORDS.md` | `f4cc098becd45a80f21a9c2058550bd30aa571105d435085ded9557a5d8ea8a1` |
+| `references/PROJECT-INTEGRATION.md` | `11a167b1d31561bfdc30563ae7e2190a884f76d962732ef9b0ed2f759b767879` |
+
+Limits: these were single-turn fixtures with a named project and supplied skill, so they do not measure automatic skill invocation, multi-turn discussion continuation, or model variance. Each scenario ran once. The follow-up did not re-exercise creation thresholds, lifecycle state distinction, or discussion resumption; those results remain bound to `032ac4a`. Producers left generated `__pycache__` files in some fixtures, one move remained unstaged, and the discrepancy review used temporary SQLite probes outside the project directory. No real decision directory, remote service, or user repository was changed.
