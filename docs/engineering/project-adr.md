@@ -8,7 +8,7 @@ Code may reveal the chosen database without explaining why other options were re
 
 ## Choose something worth recording
 
-Follow the target project's creation criteria first. Without a policy, consider whether future maintainers could reasonably reopen the question or reintroduce a tempting mistake after forgetting the reason. Ordinary wording or local styling changes usually need no ADR.
+Follow the target project's creation criteria first. Without a policy, write a record only when all three hold: reversing the choice would carry meaningful cost, current project sources do not preserve the reason, and genuine alternatives were evaluated or are being evaluated for a substantial proposal. Read the criteria before the first proposal or write, including a discussion checkpoint; a routine proposal stays in its issue or discussion. Ordinary wording or local styling changes usually need no ADR.
 
 This collection provides a real example. Its [first packaging decision](../agents/adr/0001--categorized-plugin-layout.md) explains shared categorized sources and the Codex compatibility manifest. The [later submodule decision](../agents/adr/0002--upstream-submodule-references.md) changes external-reference representation while retaining the other packaging choices. Readers can distinguish valid reasons from the replaced scope.
 
@@ -31,9 +31,10 @@ Use a maintenance request when an existing record or implementation changes:
 ```text
 $skills:project-adr
 Inspect existing decisions about uploaded-file storage. If the choice changed,
-record new reasons and real alternatives, and link old and new records. If only
-implementation paths changed, synchronize the existing record's facts. Show the
-proposed file changes first. Do not archive or delete other records.
+record new reasons and real alternatives, and link old and new records. If a
+reference broke, repair it. If decision-relevant assumptions, scope, risks, or
+verification changed, update those passages and state what remains unverified.
+Show the proposed file changes first. Do not archive or delete other records.
 ```
 
 Use `$project-adr` standalone or `/skills:project-adr` in Claude Code. Ordinary discussions and external interview skills use the same project rules and topic owner; neither requires editing the external skill.
@@ -79,9 +80,11 @@ Default states distinguish `proposed` (evaluating), `accepted` (selected but not
 
 The assistant reads [default-state definitions](../../skills/engineering/project-adr/references/LIFECYCLE.md#default-states) when the project lacks a lifecycle convention. Before archiving or deleting records, it reads the separate [preservation and dependency checks](../../skills/engineering/project-adr/references/LIFECYCLE.md#archive-or-delete).
 
-## Maintain facts without erasing earlier choices
+## Maintain records only where the decision changes
 
-A file move or configuration rename can require a factual update while the decision remains valid. A changed choice needs a clear relationship with the earlier decision. Partial replacement can leave unique reasons in both records; deleting the older record for tidiness would lose them.
+A routine implementation change leaves a record unchanged when the decision, its evidence, and its references still apply. A file move that breaks a reference needs only the link repaired. When a change affects the decision's assumptions, scope, risks, or verification evidence, update those passages in the same change and state what remains unverified. A changed choice needs a clear relationship with the earlier decision. Partial replacement can leave unique reasons in both records; deleting the older record for tidiness would lose them.
+
+When a record and implementation disagree, verify current behavior from implementation, effective configuration, and applicable tests. Use the record for the chosen constraint and rationale, then look for an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence does not resolve. A record's state is decision metadata; implementation needs separate evidence.
 
 Archiving and deletion follow task authorization. Archived bodies remain frozen. Missing historical alternatives remain an evidence gap rather than invented template content.
 

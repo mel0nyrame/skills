@@ -11,7 +11,7 @@ Follow the instructions and documentation entry points for each affected subtree
 
 Before choosing an approach, search active decisions by the affected topic, paths, constraints, symbols, and configuration. Read matching choices, proposals, rejection reasons, and open questions. Refresh discovery when new scope or evidence could reveal another relevant record. State changed conditions before reopening an earlier choice; consult archives when historical evidence is needed.
 
-During design, use `project-adr` to preserve meaningful constraints, evaluated alternatives, and substantial proposals with future value, including when implementation is deferred. Existing proposals provide context; execution still follows the current authorization.
+During design, use `project-adr` to preserve meaningful constraints, evaluated alternatives, and substantial proposals with future value, including when implementation is deferred; apply its creation criteria before the first proposal or record. Existing proposals provide context; execution still follows the current authorization.
 
 ## 2. Verify the editing boundary
 
@@ -38,7 +38,7 @@ When creating or extending instructions, engineering documents, capability entri
 
 ## 4. Validate and deliver
 
-Run focused project checks and inspect the results, including affected generated outputs, data migrations, and recovery or rollback effects. Synchronize affected decision facts and replacement relationships with `project-adr` in the same change. Keep selected but unfinished work distinct from implemented behavior.
+Run focused project checks and inspect the results, including affected generated outputs, data migrations, and recovery or rollback effects. Synchronize decision-relevant facts and replacement relationships with `project-adr` in the same change; routine implementation changes leave records unchanged. Keep selected but unfinished work distinct from implemented behavior.
 
 Report the change, check results, knowledge locations, and unresolved limits. If no knowledge or decision update is needed, say why.
 

@@ -1,15 +1,21 @@
 ---
 name: project-adr
-description: Use to capture or resume durable design discussions, maintain decision records as implementation changes, or establish project decision maintenance.
+description: Use to capture or resume durable design discussions, maintain decision records when implementation affects a decision, or establish project decision maintenance.
 ---
 
 # Project ADR
 
 ## Decide whether a record is useful
 
-Follow project creation criteria. Otherwise, record a topic when future maintainers could reasonably reopen it, its reasons cannot be recovered from code or current documentation, or forgetting them could reintroduce a tempting mistake. Apply this test to lasting engineering choices, including architecture, data, security, tooling, and process.
+Follow project creation criteria first. Without them, record a lasting engineering choice only when all three hold:
 
-Capture meaningful constraints, real tradeoffs, and substantial unresolved proposals as discussion progresses. Ordinary local fixes, wording, and unevaluated suggestions usually need no record. Maintain affected active records when implementation facts change, even without a new decision. Read-only reviews report gaps; writes and lifecycle actions stay within task authorization.
+- Reversing the choice would carry meaningful cost.
+- Current project sources do not preserve the reason.
+- Genuine alternatives were evaluated, or are being evaluated for a substantial proposal.
+
+Read these criteria before the first offer or write, including a discussion checkpoint. Keep a routine proposal in its issue or discussion, and reuse the existing topic record for qualifying progress. Apply the test to architecture, data, security, tooling, and process choices.
+
+For a qualifying topic, capture meaningful constraints, real tradeoffs, and substantial unresolved proposals as discussion progresses. Ordinary local fixes, wording, and unevaluated suggestions usually need no record. Read-only reviews report gaps; writes and lifecycle actions stay within task authorization.
 
 ## Locate rules and records
 
@@ -27,7 +33,9 @@ When starting or resuming a design discussion, use [discussion capture](referenc
 
 ## Maintain current facts and decisions
 
-Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Extend review beyond them only when requested.
+Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. Its threshold decides the action: a routine implementation change leaves the record unchanged, a broken reference is repaired while the decision holds, decision-relevant assumptions, scope, risks, and verification are updated in the same change, and a replaced choice follows the replacement rules. Extend review beyond them only when requested.
+
+When a record and implementation disagree, [verify current behavior](references/RECORDS.md#maintain-a-record) before editing. Status describes the decision; implementation evidence is separate.
 
 Before archive or deletion, read [the retirement protocol](references/LIFECYCLE.md#archive-or-delete). Keep archived bodies frozen and preserve pending actions when lifecycle work exceeds authorization.
 
@@ -39,7 +47,7 @@ When the project lacks a lifecycle convention and uses the default format, read 
 
 ## Validate and report
 
-Review every affected active record for required content, accurate state, preserved reasons, replacement direction and scope, and resolvable links. Synchronize implementation facts in the same change as related implementation work.
+Review every affected active record for required content, accurate state, preserved reasons, replacement direction and scope, and resolvable links. Update it in the same change only when the maintenance threshold applies.
 
 Run project checks. For the default English or Chinese structure without a matching checker, run [check_adr.py](scripts/check_adr.py) on affected files or the decision directory. Other valid formats use project-specific checks or individual review; preserve their format.
 

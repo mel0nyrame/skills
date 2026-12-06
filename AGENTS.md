@@ -33,7 +33,7 @@ Packaging changes must still discover ten bundled skills. Verify actual Claude/C
 
 ## Decision Maintenance
 
-Use this repository's [project-adr skill](skills/engineering/project-adr/SKILL.md) when creating or maintaining decision records, rather than an installed copy. Before proposing or implementing related work, search active decisions and read relevant proposals, choices, rejection reasons, and open questions. During discussion, preserve durable constraints, evaluated alternatives, and substantial proposals in the existing topic owner. Checkpoint progress before pausing, distinguish selection from implementation, and synchronize records as implementation changes. Follow the [decision rules](docs/agents/adr/README.md) for creation criteria, lifecycle, and checks.
+Use this repository's [project-adr skill](skills/engineering/project-adr/SKILL.md) when creating or maintaining decision records, rather than an installed copy. Before proposing or implementing related work, search active decisions and read relevant proposals, choices, rejection reasons, and open questions. Check the creation criteria before the first proposal or record. During discussion, preserve durable constraints, evaluated alternatives, and substantial proposals in the existing topic owner. Checkpoint progress before pausing, distinguish selection from implementation, and change a record only when the maintenance threshold applies. Follow the [decision rules](docs/agents/adr/README.md) for creation criteria, lifecycle, maintenance, and checks.
 
 ## Submodules, Decisions, and Licensing
 

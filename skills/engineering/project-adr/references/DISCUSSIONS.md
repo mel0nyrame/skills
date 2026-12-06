@@ -8,7 +8,7 @@ When reopening a choice, state changed conditions and which earlier reasons stil
 
 ## Capture meaningful progress
 
-Apply the skill's durability threshold and update one topic owner as constraints settle, candidates are evaluated, or a substantial proposal develops. Preserve:
+Apply the skill's [creation criteria](../SKILL.md#decide-whether-a-record-is-useful) before writing a new record: keep a routine proposal in its issue or discussion, and update one topic owner as constraints settle, candidates are evaluated, or a substantial proposal develops. Preserve:
 
 - Problem, scope, and meaningful constraints.
 - Selected conclusions and who selected them, including authorized agent choices.
@@ -22,4 +22,4 @@ Write a current synthesis. Keep pending candidates and unknowns explicit. A sepa
 
 Use the project lifecycle or [default states](LIFECYCLE.md#default-states). Distinguish evaluation, selection, and implementation. A topic may contain settled constraints and rejected candidates while its overall choice remains proposed.
 
-Before pausing or closing, confirm that meaningful progress is saved and the next agent can identify what remains open. After implementation, replace plans with delivered facts and evidence while preserving the reasons.
+Before pausing or closing, confirm that meaningful progress is saved and the next agent can identify what remains open. Checkpoint a new topic under the creation criteria, not every passing suggestion. After implementation, replace plans with delivered facts and evidence while preserving the reasons.

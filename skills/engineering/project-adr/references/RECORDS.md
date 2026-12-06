@@ -28,21 +28,23 @@ Cover these propositions in the project's permitted structure:
 
 The default requires four separate nonempty sections. A chosen-technology list alone does not supply alternatives. Add dates, owners, and other fields when required by the project. Put replacement direction, scope, and links near the state.
 
-Engineering documents own current operating details; decisions own the reasons for choices. Link those owners rather than copying their inventories. Maintain affected active records first and preserve unique reasons; cosmetic consistency alone does not justify rewriting historical records.
+Engineering documents own current operating details; decisions own the reasons for choices. Link those owners rather than copying their inventories. Apply the maintenance threshold to affected active records and preserve unique reasons; cosmetic consistency alone does not justify rewriting historical records.
 
 ## Maintain a record
 
-Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Classify the change:
+Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Apply the first matching rule:
 
 | Situation | Action |
 | --- | --- |
-| Implementation facts change; choice holds | Update paths, names, defaults, owners, and implementation evidence directly |
-| Candidates, recommendations, or open questions evolve; a pending choice is selected | Update the existing topic owner |
-| An accepted or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons |
-| Partial replacement | Keep each record's unique rationale, constraints, alternatives, and valid scope; cross-link the replaced scope |
-| Full replacement | Consolidate only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links |
-| Nearby topics remain independent | Keep both active |
+| Routine implementation change; the decision, its evidence, and its references still apply | Leave the record unchanged |
+| A reference broke while the decision still holds | Repair the reference |
+| A change affects the decision's assumptions, scope, risks, or verification evidence | Update those passages in the same change and state what remains unverified |
+| A selected or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons |
+
+A pending choice that is selected, or evolving candidates and open questions, update the existing topic owner under the third rule. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
 
 Reopening evaluation alone does not establish replacement. Review active same-topic records for every new record, including replacement of an accepted but unimplemented choice. Record the resulting relationship or independence. Preserve files and pending actions when consolidation or retirement exceeds authorization.
+
+When a record and implementation disagree, establish current behavior from implementation, effective configuration, and applicable tests, and recover the chosen constraint and rationale from the record. Classify the divergence as an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence cannot resolve instead of editing either side to match the other. State which claims remain unverified; a record's state does not establish implementation.
 
 Archive or deletion additionally requires the [retirement protocol](LIFECYCLE.md#archive-or-delete). Archived bodies remain frozen.
