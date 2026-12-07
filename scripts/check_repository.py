@@ -12,6 +12,7 @@ CHECKS = (
     ('-m', 'unittest', 'discover', '-s', 'tests', '-v'),
     ('skills/engineering/project-adr/scripts/check_adr.py', 'docs/agents/adr'),
     ('-m', 'scripts.check_docs'),
+    ('-m', 'scripts.check_structure'),
 )
 
 

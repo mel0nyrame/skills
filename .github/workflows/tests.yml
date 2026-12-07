@@ -1,18 +1,32 @@
-name: Skill script tests
+name: Repository checks
 
 on:
   push:
     branches: [main]
     paths:
-      - 'skills/**/scripts/**'
-      - 'tests/test_check_adr.py'
-      - 'tests/test_recap_*.py'
+      - 'AGENTS.md'
+      - 'CODING_STANDARDS.md'
+      - 'GLOSSARY.md'
+      - 'README*.md'
+      - 'docs/**'
+      - 'skills/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.claude-plugin/**'
+      - '.codex-plugin/**'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
-      - 'skills/**/scripts/**'
-      - 'tests/test_check_adr.py'
-      - 'tests/test_recap_*.py'
+      - 'AGENTS.md'
+      - 'CODING_STANDARDS.md'
+      - 'GLOSSARY.md'
+      - 'README*.md'
+      - 'docs/**'
+      - 'skills/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.claude-plugin/**'
+      - '.codex-plugin/**'
       - '.github/workflows/tests.yml'
 
 permissions:
@@ -35,3 +49,16 @@ jobs:
           python-version: '3.12'
       - run: python -B -m unittest discover -s tests -p 'test_check_adr.py' -v
       - run: python -B -m unittest discover -s tests -p 'test_recap_*.py' -v
+      - run: python -B -m scripts.check_structure
+
+  repository-check:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: '0'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B -m scripts.check_repository
