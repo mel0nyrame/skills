@@ -293,6 +293,26 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn('unquoted boolean', errors[0])
 
+    def test_recap_retains_explicit_invocation_on_both_hosts(self):
+        self.add_skill('knowledge', 'recap')
+        path = self.root / 'skills/knowledge/recap'
+        self.assertError('recap must set disable-model-invocation: true')
+        (path / 'SKILL.md').write_text(
+            skill_md(name='recap', extra='disable-model-invocation: true\n'),
+            encoding='utf-8')
+        (path / 'agents/openai.yaml').write_text(
+            openai_yaml(implicit='true'), encoding='utf-8')
+        self.assertError('explicit-only skill must set policy.allow_implicit_invocation: false')
+        (path / 'agents/openai.yaml').write_text(openai_yaml(), encoding='utf-8')
+        self.assertEqual(self.errors(), [])
+
+    def test_duplicate_merge_keys_are_reported(self):
+        (self.skill / 'agents/openai.yaml').write_text(
+            'base: &base {allow_implicit_invocation: true}\n'
+            'other: &other {allow_implicit_invocation: false}\n'
+            'policy:\n  <<: *base\n  <<: *other\n', encoding='utf-8')
+        self.assertError("duplicate key '<<'")
+
     def test_explicit_only_skill_requires_opt_out(self):
         (self.skill / 'SKILL.md').write_text(
             skill_md(extra='disable-model-invocation: true\n'), encoding='utf-8')

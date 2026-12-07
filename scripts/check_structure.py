@@ -64,8 +64,12 @@ def loader():
 
         def construct_mapping(self, node, deep=False):
             seen = set()
+            merged = False
             for key_node, _ in node.value:
                 if key_node.tag == 'tag:yaml.org,2002:merge':
+                    if merged:
+                        raise DuplicateKey('<<', key_node.start_mark)
+                    merged = True
                     continue
                 try:
                     key = self.construct_object(key_node, deep=True)
@@ -217,6 +221,10 @@ def check_skill(root, path, errors):
     if 'disable-model-invocation' in fields:
         explicit = boolean_field(fields, 'disable-model-invocation',
                                  f'{label}/SKILL.md', errors) is True
+    # The recap routing decision fixes explicit-only invocation across hosts.
+    if skill.relative_to(root).as_posix() == 'skills/knowledge/recap' and not explicit:
+        errors.append(f'{label}/SKILL.md: recap must set disable-model-invocation: true')
+        explicit = True
     if explicit:
         if policy is None or 'allow_implicit_invocation' not in policy:
             errors.append(f'{metadata_label}: explicit-only skill must set '
