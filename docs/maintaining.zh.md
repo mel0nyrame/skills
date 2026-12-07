@@ -11,6 +11,8 @@ python3 -B -m scripts.check_repository
 python3 -B -m scripts.check_pr_body --body-file /tmp/pr-body.md
 ```
 
+先安装一次开发依赖：`python3 -m pip install -r requirements-dev.txt`。结构检查使用 PyYAML 的 SafeLoader；发布的技能不导入该依赖。
+
 [共享检查入口](../scripts/check_repository.py)依次运行回归测试、ADR 校验和文档检查，遇到首个非零退出码即停止。各子进程使用调用者的 Python 解释器，以仓库根目录为工作目录，并接收 `PYTHONUTF8=0` 和 `PYTHONIOENCODING=utf-8`：依赖系统区域设置的默认编码路径仍会被测试覆盖，同时 Python 标准流使用 UTF-8。不修改父进程环境。仍可直接调用单项检查进行定向验证，但不会自动设置共享编码环境。
 
 定向迭代时，使用同一入口保留共享编码环境：

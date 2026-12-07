@@ -11,6 +11,8 @@ python3 -B -m scripts.check_repository
 python3 -B -m scripts.check_pr_body --body-file /tmp/pr-body.md
 ```
 
+Install development requirements once with `python3 -m pip install -r requirements-dev.txt`. The structure check uses PyYAML's SafeLoader; published skills do not import it.
+
 The [shared runner](../scripts/check_repository.py) runs regression tests, ADR validation, and documentation checks in order, stopping at the first nonzero exit code. It uses the invoking Python interpreter and the repository root as each child process's working directory. Each child receives `PYTHONUTF8=0` and `PYTHONIOENCODING=utf-8`: locale-dependent defaults remain covered while Python standard streams use UTF-8. The parent environment is unchanged. Direct checker commands remain available for focused work but do not set this shared environment automatically.
 
 For a focused iteration, use the same runner to retain the shared encoding environment:

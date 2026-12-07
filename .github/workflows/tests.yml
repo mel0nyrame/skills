@@ -45,6 +45,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -B -m unittest discover -s tests -p 'test_check_adr.py' -v
       - run: python -B -m unittest discover -s tests -p 'test_recap_*.py' -v
       - run: python -B -m scripts.check_structure
@@ -59,4 +60,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
       - run: python -B -m scripts.check_repository

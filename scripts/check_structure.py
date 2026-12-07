@@ -1,55 +1,82 @@
-"""Check skill metadata, plugin manifests, submodule policy, and decision filenames.
+"""Check this repository's skill files, plugin packaging, and decision filenames.
 
-The YAML reader supports the flat block subset these files use: top-level keys,
-one nested mapping level, quoted or plain scalars, block scalars, and lists that
-are skipped as opaque. Inline mappings and lists are reported as unsupported
-instead of being guessed, so an unparsed form cannot pass as valid.
+YAML is read with PyYAML's SafeLoader so legal block scalars, folded scalars,
+and multi-line plain scalars parse without a hand-written reader. Three narrow
+extensions apply: YAML 1.2 true/false are the boolean spellings, duplicate keys
+are an error, and other YAML 1.1 booleans such as `yes` stay strings. Unknown
+tags and invalid YAML are reported, never constructed.
+
+The manifest rules describe this repository's own packaging form. They do not
+validate a host schema; host acceptance still needs the host's validator.
 """
 
 import json
 from pathlib import Path
 import re
 
+try:
+    import yaml
+except ImportError:  # Reported as an actionable error by the checks.
+    yaml = None
+
 
 ROOT = Path(__file__).resolve().parents[1]
+INSTALL_HINT = ('PyYAML is required for the structure check; '
+                'install development requirements with '
+                '`python3 -m pip install -r requirements-dev.txt`')
 SKILL_NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 SEMVER = re.compile(r'^\d+\.\d+\.\d+$')
-NUMBER = re.compile(r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$')
 ADR_NAMES = (
     re.compile(r'^\d{4}--[a-z0-9]+(?:-[a-z0-9]+)*\.md$'),
     re.compile(r'^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$'),
 )
-BLOCK_INDICATORS = ('|', '>', '|-', '>-', '|+', '>+')
 MANIFESTS = (
     '.claude-plugin/plugin.json',
     '.codex-plugin/plugin.json',
     '.claude-plugin/marketplace.json',
     '.agents/plugins/marketplace.json',
 )
+BOOLEAN = re.compile(r'^(?:true|True|TRUE|false|False|FALSE)$')
+LOADER = None
 
 
-class Scalar:
-    __slots__ = ('value', 'kind')
+class DuplicateKey(Exception):
+    def __init__(self, key, mark):
+        super().__init__(key)
+        self.key = key
+        self.mark = mark
 
-    def __init__(self, value, kind):
-        self.value = value
-        self.kind = kind
 
+def loader():
+    global LOADER
+    if LOADER is not None:
+        return LOADER
 
-def kind(value):
-    if value is None:
-        return 'null'
-    if isinstance(value, bool):
-        return 'boolean'
-    if isinstance(value, dict):
-        return 'object'
-    if isinstance(value, list):
-        return 'array'
-    if isinstance(value, str):
-        return 'string'
-    if isinstance(value, (int, float)):
-        return 'number'
-    return type(value).__name__
+    class RepositoryLoader(yaml.SafeLoader):
+        def construct_mapping(self, node, deep=False):
+            seen = set()
+            for key_node, _ in node.value:
+                if key_node.tag == 'tag:yaml.org,2002:merge':
+                    continue
+                try:
+                    key = self.construct_object(key_node, deep=True)
+                    duplicate = key in seen
+                except TypeError:
+                    continue
+                if duplicate:
+                    raise DuplicateKey(key, key_node.start_mark)
+                seen.add(key)
+            return super().construct_mapping(node, deep=deep)
+
+    resolvers = {character: [entry for entry in entries
+                             if entry[0] != 'tag:yaml.org,2002:bool']
+                 for character, entries in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+    RepositoryLoader.yaml_implicit_resolvers = {
+        character: entries for character, entries in resolvers.items() if entries}
+    RepositoryLoader.add_implicit_resolver(
+        'tag:yaml.org,2002:bool', BOOLEAN, list('tTfF'))
+    LOADER = RepositoryLoader
+    return LOADER
 
 
 def article(word):
@@ -59,190 +86,83 @@ def article(word):
 def describe(value):
     if value is None:
         return 'null'
-    if isinstance(value, Scalar):
-        if value.kind == 'boolean':
-            return f'the boolean {str(value.value).lower()}'
-        if value.kind == 'string':
-            return f'the string {value.value!r}'
-        if value.kind == 'number':
-            return f'the number {value.value}'
-        return article(value.kind)
-    return article(kind(value))
+    if isinstance(value, bool):
+        return f'the boolean {str(value).lower()}'
+    if isinstance(value, str):
+        return f'the string {value!r}'
+    if isinstance(value, list):
+        return 'a list'
+    if isinstance(value, dict):
+        return 'a mapping'
+    if isinstance(value, (int, float)):
+        return f'the number {value}'
+    return article(type(value).__name__)
 
 
-def strip_comment(value):
-    quote = None
-    for index, character in enumerate(value):
-        if quote:
-            if character == quote:
-                quote = None
-        elif character in '"\'':
-            quote = character
-        elif character == '#' and (index == 0 or value[index - 1] in ' \t'):
-            return value[:index].rstrip()
-    return value
-
-
-def parse_scalar(raw):
-    value = strip_comment(raw.strip())
-    if not value:
-        return Scalar(None, 'empty')
-    if value in BLOCK_INDICATORS:
-        return Scalar(value, 'block')
-    if value[0] in '"\'':
-        if len(value) < 2 or value[-1] != value[0]:
-            return Scalar(None, 'unterminated')
-        return Scalar(value[1:-1], 'string')
-    if value in ('true', 'false'):
-        return Scalar(value == 'true', 'boolean')
-    if value in ('null', '~'):
-        return Scalar(None, 'empty')
-    if NUMBER.match(value):
-        return Scalar(int(value) if value.lstrip('+-').isdigit() else float(value), 'number')
-    if value[0] in '[{':
-        return Scalar(None, 'inline collection')
-    return Scalar(value, 'string')
-
-
-def indentation(raw):
-    return len(raw) - len(raw.lstrip(' '))
-
-
-def read_lines(path, label, errors):
+def load_yaml(text, label, errors):
+    if yaml is None:
+        errors.append(f'{label}: {INSTALL_HINT}')
+        return None
     try:
-        return path.read_text(encoding='utf-8').splitlines()
+        data = yaml.load(text, Loader=loader())
+    except DuplicateKey as error:
+        errors.append(f'{label}: duplicate key {error.key!r} at line {error.mark.line + 1}')
+        return None
+    except yaml.YAMLError as error:
+        mark = getattr(error, 'problem_mark', None)
+        problem = getattr(error, 'problem', None) or str(error).splitlines()[0]
+        where = f' at line {mark.line + 1}' if mark is not None else ''
+        errors.append(f'{label}: invalid YAML{where}: {problem}')
+        return None
+    except RecursionError:
+        errors.append(f'{label}: YAML nesting is too deep')
+        return None
+    if data is None:
+        return {}
+    if not isinstance(data, dict):
+        errors.append(f'{label}: root must be a mapping, got {describe(data)}')
+        return None
+    return data
+
+
+def read_text(path, label, errors):
+    try:
+        return path.read_text(encoding='utf-8')
     except (OSError, UnicodeDecodeError) as error:
         errors.append(f'{label}: unreadable ({error})')
         return None
 
 
-def skip_opaque(lines, index, indent):
-    while index < len(lines):
-        line = lines[index]
-        if line.strip() and indentation(line) <= indent:
-            break
-        index += 1
-    return index
-
-
-def block_value(lines, index, indent):
-    content = []
-    while index < len(lines):
-        line = lines[index]
-        if line.strip() and indentation(line) <= indent:
-            break
-        content.append(line)
-        index += 1
-    indents = [indentation(line) for line in content if line.strip()]
-    margin = min(indents) if indents else 0
-    body = [line[margin:] if line.strip() else '' for line in content]
-    return body, index
-
-
-def parse_mapping(lines, index, indent, label, errors):
-    result = {}
-    while index < len(lines):
-        raw = lines[index]
-        stripped = raw.strip()
-        if not stripped or stripped.startswith('#'):
-            index += 1
-            continue
-        if raw.startswith('\t'):
-            errors.append(f'{label}: line {index + 1}: tab indentation is not supported')
-            index += 1
-            continue
-        current = indentation(raw)
-        if current < indent:
-            break
-        if current > indent:
-            errors.append(f'{label}: line {index + 1}: unexpected indentation')
-            index += 1
-            continue
-        if stripped.startswith('- '):
-            index = skip_opaque(lines, index + 1, current)
-            continue
-        key, separator, rest = stripped.partition(':')
-        key = key.strip()
-        if not separator or not key:
-            errors.append(f'{label}: line {index + 1}: expected "key: value"')
-            index += 1
-            continue
-        if key in result:
-            errors.append(f'{label}: line {index + 1}: duplicate key {key!r}')
-        item = parse_scalar(rest)
-        index += 1
-        if item.kind == 'block':
-            body, index = block_value(lines, index, current)
-            joiner = '\n' if item.value.startswith('|') else ' '
-            result[key] = Scalar(joiner.join(body).strip('\n'), 'string')
-        elif item.kind in ('empty', 'unterminated', 'inline collection'):
-            if item.kind != 'empty':
-                errors.append(f'{label}: line {index}: {key} {item.kind.replace("unterminated", "has an unterminated quoted value").replace("inline collection", "uses an inline mapping or list; use block style so structure can be checked")}')
-            result[key] = item
-            if index < len(lines) and lines[index].strip() and indentation(lines[index]) > current:
-                child = lines[index].strip()
-                if child.startswith('- '):
-                    index = skip_opaque(lines, index + 1, indentation(lines[index]))
-                    result[key] = Scalar(None, 'list')
-                else:
-                    result[key], index = parse_mapping(
-                        lines, index, indentation(lines[index]), label, errors)
-        else:
-            result[key] = item
-    return result, index
-
-
-def yaml_mapping(path, label, errors):
-    lines = read_lines(path, label, errors)
-    if lines is None:
-        return None
-    first = next((line for line in lines if line.strip() and not line.strip().startswith('#')), '')
-    if first.strip().startswith(('{', '[')):
-        errors.append(f'{label}: root must be a block mapping, not an inline collection')
-        return None
-    data, _ = parse_mapping(lines, 0, 0, label, errors)
-    return data
+def load_yaml_file(path, label, errors):
+    text = read_text(path, label, errors)
+    return None if text is None else load_yaml(text, label, errors)
 
 
 def frontmatter(path, label, errors):
-    lines = read_lines(path, label, errors)
-    if lines is None:
+    text = read_text(path, label, errors)
+    if text is None:
         return None
+    lines = text.splitlines()
     if not lines or lines[0].strip() != '---':
         errors.append(f'{label}: missing frontmatter')
         return None
-    try:
-        end = lines.index('---', 1)
-    except ValueError:
-        errors.append(f'{label}: unterminated frontmatter')
-        return None
-    fields, _ = parse_mapping(lines[1:end], 0, 0, label, errors)
-    return fields
-
-
-def scalar_field(mapping, key, label, errors):
-    item = mapping.get(key)
-    if item is None:
-        errors.append(f'{label}: missing {key}')
-        return None
-    if not isinstance(item, Scalar) or item.kind != 'string':
-        errors.append(f'{label}: {key} must be a string, got {describe(item)}')
-        return None
-    if not item.value.strip():
-        errors.append(f'{label}: {key} must not be empty')
-        return None
-    return item.value
+    for index in range(1, len(lines)):
+        if lines[index].strip() == '---':
+            return load_yaml('\n'.join(lines[1:index]), label, errors)
+    errors.append(f'{label}: unterminated frontmatter')
+    return None
 
 
 def boolean_field(mapping, key, label, errors):
-    item = mapping.get(key)
-    if item is None:
+    value = mapping.get(key)
+    if value is None:
         errors.append(f'{label}: missing {key}')
         return None
-    if not isinstance(item, Scalar) or item.kind != 'boolean':
-        errors.append(f'{label}: {key} must be the unquoted boolean true or false, got {describe(item)}')
+    if not isinstance(value, bool):
+        errors.append(f'{label}: {key} must be the unquoted boolean true or false, '
+                      f'got {describe(value)}')
         return None
-    return item.value
+    return value
 
 
 def check_skill(root, path, errors):
@@ -251,53 +171,48 @@ def check_skill(root, path, errors):
     fields = frontmatter(path, f'{label}/SKILL.md', errors)
     if fields is None:
         return
-    name = scalar_field(fields, 'name', f'{label}/SKILL.md', errors)
+    name = string_field(fields, 'name', f'{label}/SKILL.md', errors)
     if name:
         if name != skill.name:
             errors.append(f'{label}/SKILL.md: name {name!r} does not match directory')
         if not SKILL_NAME.match(name):
             errors.append(f'{label}/SKILL.md: invalid name {name!r}')
-    description = scalar_field(fields, 'description', f'{label}/SKILL.md', errors)
-    if description and len(description) > 1024:
-        errors.append(f'{label}/SKILL.md: description exceeds 1024 characters')
-
-    explicit = False
-    if 'disable-model-invocation' in fields:
-        explicit = boolean_field(fields, 'disable-model-invocation',
-                                 f'{label}/SKILL.md', errors) is True
+    string_field(fields, 'description', f'{label}/SKILL.md', errors)
 
     metadata = skill / 'agents' / 'openai.yaml'
     metadata_label = f'{label}/agents/openai.yaml'
     if not metadata.is_file():
         errors.append(f'{label}: missing agents/openai.yaml')
         return
-    document = yaml_mapping(metadata, metadata_label, errors)
+    document = load_yaml_file(metadata, metadata_label, errors)
     if document is None:
         return
-    interface = document.get('interface')
-    if isinstance(interface, dict):
-        for key in ('display_name', 'short_description'):
-            scalar_field(interface, key, f'{metadata_label}: interface', errors)
-    elif interface is not None and interface.kind == 'empty':
-        errors.append(f'{metadata_label}: missing interface mapping')
-
     policy = document.get('policy')
     invocation = None
-    checked = isinstance(policy, dict) or policy is None
-    if isinstance(policy, dict) and 'allow_implicit_invocation' in policy:
-        invocation = boolean_field(policy, 'allow_implicit_invocation',
-                                   f'{metadata_label}: policy', errors)
-        checked = invocation is not None
+    if policy is not None and not isinstance(policy, dict):
+        errors.append(f'{metadata_label}: policy must be a mapping, got {describe(policy)}')
+        policy = None
+    elif isinstance(policy, dict):
+        if 'allow_implicit_invocation' in policy:
+            invocation = boolean_field(policy, 'allow_implicit_invocation',
+                                       f'{metadata_label}: policy', errors)
 
-    if explicit and checked and invocation is not False:
-        errors.append(f'{metadata_label}: explicit-only skill must set policy.allow_implicit_invocation: false')
+    explicit = False
+    if 'disable-model-invocation' in fields:
+        explicit = boolean_field(fields, 'disable-model-invocation',
+                                 f'{label}/SKILL.md', errors) is True
+    if explicit:
+        if policy is None or 'allow_implicit_invocation' not in policy:
+            errors.append(f'{metadata_label}: explicit-only skill must set '
+                          'policy.allow_implicit_invocation: false')
+        elif invocation is True:
+            errors.append(f'{metadata_label}: explicit-only skill must set '
+                          'policy.allow_implicit_invocation: false')
 
 
 def json_object(path, label, errors):
-    try:
-        text = path.read_text(encoding='utf-8')
-    except (OSError, UnicodeDecodeError) as error:
-        errors.append(f'{label}: unreadable ({error})')
+    text = read_text(path, label, errors)
+    if text is None:
         return None
     try:
         data = json.loads(text)
@@ -314,14 +229,14 @@ def json_object(path, label, errors):
 
 
 def string_field(mapping, key, label, errors):
-    item = mapping.get(key)
-    if item is None:
+    value = mapping.get(key)
+    if value is None:
         errors.append(f'{label}: missing {key}')
         return None
-    if not isinstance(item, str) or not item.strip():
-        errors.append(f'{label}: {key} must be a nonempty string, got {describe(item)}')
+    if not isinstance(value, str) or not value.strip():
+        errors.append(f'{label}: {key} must be a nonempty string, got {describe(value)}')
         return None
-    return item
+    return value
 
 
 def inside(root, relative):
@@ -352,19 +267,12 @@ def skill_roots(root, label, data, errors):
     return paths
 
 
-def check_plugin(root, label, data, errors):
-    for key in ('name', 'version', 'description', 'license'):
+def check_plugin(label, data, errors):
+    for key in ('name', 'version'):
         string_field(data, key, label, errors)
     version = data.get('version')
     if isinstance(version, str) and version and not SEMVER.match(version):
         errors.append(f'{label}: version must be MAJOR.MINOR.PATCH, got {version!r}')
-    author = data.get('author')
-    if author is None:
-        errors.append(f'{label}: missing author')
-    elif not isinstance(author, dict):
-        errors.append(f'{label}: author must be an object, got {describe(author)}')
-    else:
-        string_field(author, 'name', f'{label}: author', errors)
 
 
 def marketplace(root, label, plugin_name, errors):
@@ -394,7 +302,8 @@ def marketplace(root, label, plugin_name, errors):
         elif source is None:
             errors.append(f'{entry_label}: missing source')
         else:
-            errors.append(f'{entry_label}: source must be a path or an object with path, got {describe(source)}')
+            errors.append(f'{entry_label}: source must be a path or an object with path, '
+                          f'got {describe(source)}')
         if path is not None:
             target = inside(root, path)
             if target is None:
@@ -410,9 +319,9 @@ def check_manifests(root, errors):
     claude = json_object(root / MANIFESTS[0], MANIFESTS[0], errors)
     codex = json_object(root / MANIFESTS[1], MANIFESTS[1], errors)
     if claude is not None:
-        check_plugin(root, MANIFESTS[0], claude, errors)
+        check_plugin(MANIFESTS[0], claude, errors)
     if codex is not None:
-        check_plugin(root, MANIFESTS[1], codex, errors)
+        check_plugin(MANIFESTS[1], codex, errors)
     claude_name = claude.get('name') if claude else None
     codex_name = codex.get('name') if codex else None
     if isinstance(claude_name, str) and isinstance(codex_name, str):
@@ -435,7 +344,8 @@ def check_manifests(root, errors):
             elif not codex_root.is_dir():
                 errors.append(f'{MANIFESTS[1]}: missing skill root {codex_path!r}')
         else:
-            errors.append(f'{MANIFESTS[1]}: skills must be a path string, got {describe(codex_path)}')
+            errors.append(f'{MANIFESTS[1]}: skills must be a path string, '
+                          f'got {describe(codex_path)}')
 
     market_names = []
     for label in MANIFESTS[2:]:
@@ -466,19 +376,19 @@ def check_submodules(root, errors):
     path = root / '.gitmodules'
     if not path.is_file():
         return 0
-    lines = read_lines(path, '.gitmodules', errors)
-    if lines is None:
+    text = read_text(path, '.gitmodules', errors)
+    if text is None:
         return 0
     name = None
     updates = {}
-    for raw in lines:
+    for raw in text.splitlines():
         line = raw.strip()
         if line.startswith('[submodule '):
             name = line[len('[submodule '):].rstrip(']').strip().strip('"')
             updates.setdefault(name, None)
         elif name and line.startswith('update'):
             value = line.partition('=')[2]
-            updates[name] = strip_comment(value).strip()
+            updates[name] = value.split('#')[0].strip()
     for entry, update in updates.items():
         if update != 'none':
             errors.append(f'.gitmodules: submodule {entry} must set update = none')
@@ -506,6 +416,8 @@ def check_adr_names(root, errors):
 
 def check(root=ROOT):
     root = Path(root).resolve()
+    if yaml is None:
+        return [INSTALL_HINT]
     errors = []
     skills = sorted((root / 'skills').glob('*/*/SKILL.md'))
     if not skills:
