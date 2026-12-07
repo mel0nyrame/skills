@@ -13,6 +13,7 @@ validate a host schema; host acceptance still needs the host's validator.
 import json
 from pathlib import Path
 import re
+import subprocess
 
 try:
     import yaml
@@ -197,12 +198,14 @@ def check_skill(root, path, errors):
     if not metadata.is_file():
         errors.append(f'{label}: missing agents/openai.yaml')
         return
+    if inside(root, metadata.relative_to(root), metadata_label, errors) is None:
+        return
     document = load_yaml_file(metadata, metadata_label, errors)
     if document is None:
         return
     policy = document.get('policy')
     invocation = None
-    if policy is not None and not isinstance(policy, dict):
+    if 'policy' in document and not isinstance(policy, dict):
         errors.append(f'{metadata_label}: policy must be a mapping, got {describe(policy)}')
         policy = None
     elif isinstance(policy, dict):
@@ -252,9 +255,16 @@ def string_field(mapping, key, label, errors):
     return value
 
 
-def inside(root, relative):
-    target = (root / relative).resolve()
-    return target if target.is_relative_to(root) else None
+def inside(root, relative, label, errors):
+    try:
+        target = (root / relative).resolve()
+    except (OSError, RuntimeError, ValueError):
+        errors.append(f'{label}: invalid repository path {str(relative)!r}')
+        return None
+    if not target.is_relative_to(root):
+        errors.append(f'{label}: {str(relative)!r} points outside the repository')
+        return None
+    return target
 
 
 def skill_roots(root, label, data, errors):
@@ -270,10 +280,10 @@ def skill_roots(root, label, data, errors):
         if not isinstance(entry, str) or not entry.strip():
             errors.append(f'{label}: skills entries must be nonempty strings, got {describe(entry)}')
             continue
-        path = inside(root, entry)
+        path = inside(root, entry, label, errors)
         if path is None:
-            errors.append(f'{label}: skill root {entry!r} points outside the repository')
-        elif not path.is_dir():
+            continue
+        if not path.is_dir():
             errors.append(f'{label}: missing skill root {entry!r}')
         else:
             paths.append(path)
@@ -284,7 +294,7 @@ def check_plugin(label, data, errors):
     for key in ('name', 'version'):
         string_field(data, key, label, errors)
     version = data.get('version')
-    if isinstance(version, str) and version and not SEMVER.match(version):
+    if isinstance(version, str) and version and not SEMVER.fullmatch(version):
         errors.append(f'{label}: version must be MAJOR.MINOR.PATCH, got {version!r}')
 
 
@@ -309,7 +319,7 @@ def marketplace(root, label, plugin_name, errors):
         source = entry.get('source')
         path = None
         if isinstance(source, str):
-            path = source
+            path = string_field(entry, 'source', entry_label, errors)
         elif isinstance(source, dict):
             path = string_field(source, 'path', f'{entry_label}.source', errors)
         elif source is None:
@@ -318,11 +328,13 @@ def marketplace(root, label, plugin_name, errors):
             errors.append(f'{entry_label}: source must be a path or an object with path, '
                           f'got {describe(source)}')
         if path is not None:
-            target = inside(root, path)
+            target = inside(root, path, f'{entry_label}.source', errors)
             if target is None:
-                errors.append(f'{entry_label}: source {path!r} points outside the repository')
-            elif not (target / '.claude-plugin' / 'plugin.json').is_file():
+                continue
+            if not (target / '.claude-plugin' / 'plugin.json').is_file():
                 errors.append(f'{entry_label}: source {path!r} lacks .claude-plugin/plugin.json')
+            elif entry_name == plugin_name and target != root:
+                errors.append(f'{entry_label}: source for the repository plugin must resolve to the repository root')
     if plugin_name and not listed:
         errors.append(f'{label}: plugin {plugin_name!r} is not listed')
     return name
@@ -351,10 +363,8 @@ def check_manifests(root, errors):
     if codex is not None:
         codex_path = codex.get('skills')
         if isinstance(codex_path, str) and codex_path.strip():
-            codex_root = inside(root, codex_path)
-            if codex_root is None:
-                errors.append(f'{MANIFESTS[1]}: skills points outside the repository')
-            elif not codex_root.is_dir():
+            codex_root = inside(root, codex_path, f'{MANIFESTS[1]}: skills', errors)
+            if codex_root is not None and not codex_root.is_dir():
                 errors.append(f'{MANIFESTS[1]}: missing skill root {codex_path!r}')
         else:
             errors.append(f'{MANIFESTS[1]}: skills must be a path string, '
@@ -378,32 +388,46 @@ def check_manifests(root, errors):
                                              for base in claude_roots):
                 errors.append(f'skills/{category.name}: category is not a plugin.json skill root')
         for skill in sorted(skills.glob('*/*/SKILL.md')):
-            directory = skill.parent.resolve()
+            relative = skill.parent.relative_to(root)
+            directory = inside(root, relative, str(relative), errors)
+            if directory is None:
+                continue
             if not any(directory.is_relative_to(base) for base in claude_roots):
-                errors.append(f'{directory.relative_to(root)}: not covered by plugin.json skills')
+                errors.append(f'{relative}: not covered by plugin.json skills')
             if codex_root is not None and not directory.is_relative_to(codex_root):
-                errors.append(f'{directory.relative_to(root)}: not covered by the Codex skill root')
+                errors.append(f'{relative}: not covered by the Codex skill root')
 
 
 def check_submodules(root, errors):
     path = root / '.gitmodules'
     if not path.is_file():
         return 0
-    text = read_text(path, '.gitmodules', errors)
-    if text is None:
+    try:
+        result = subprocess.run(
+            ['git', 'config', '--no-includes', '--null', '--file', str(path),
+             '--get-regexp', r'^submodule\.'],
+            encoding='utf-8', capture_output=True, check=False)
+    except (OSError, UnicodeError) as error:
+        errors.append(f'.gitmodules: unable to read Git configuration ({error})')
         return 0
-    name = None
+    if result.returncode == 1 and not result.stderr:
+        return 0
+    if result.returncode:
+        errors.append(f'.gitmodules: invalid Git configuration ({result.stderr.strip()})')
+        return 0
     updates = {}
-    for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith('[submodule '):
-            name = line[len('[submodule '):].rstrip(']').strip().strip('"')
-            updates.setdefault(name, None)
-        elif name and line.startswith('update'):
-            value = line.partition('=')[2]
-            updates[name] = value.split('#')[0].strip()
-    for entry, update in updates.items():
-        if update != 'none':
+    for record in result.stdout.split('\0'):
+        if not record:
+            continue
+        key, _, value = record.partition('\n')
+        section, _, option = key.rpartition('.')
+        if not section.startswith('submodule.'):
+            continue
+        values = updates.setdefault(section.removeprefix('submodule.'), [])
+        if option == 'update':
+            values.append(value)
+    for entry, values in updates.items():
+        if not values or any(value != 'none' for value in values):
             errors.append(f'.gitmodules: submodule {entry} must set update = none')
     return len(updates)
 
@@ -427,6 +451,20 @@ def check_adr_names(root, errors):
     return len(records)
 
 
+def check_licenses(root, skills, errors):
+    repository_license = read_text(root / 'LICENSE', 'LICENSE', errors)
+    for skill in skills:
+        path = skill.parent / 'LICENSE'
+        relative = path.relative_to(root)
+        if inside(root, relative, str(relative), errors) is None:
+            continue
+        license_text = read_text(path, str(relative), errors)
+        if (license_text is not None and repository_license is not None
+                and not (skill.parent / 'NOTICE.md').is_file()
+                and license_text != repository_license):
+            errors.append(f'{relative}: use the root LICENSE for original skills or include an attribution notice')
+
+
 def check(root=ROOT):
     root = Path(root).resolve()
     if yaml is None:
@@ -436,7 +474,14 @@ def check(root=ROOT):
     if not skills:
         errors.append('skills: no skills discovered')
     for skill in skills:
-        check_skill(root, skill, errors)
+        relative = skill.relative_to(root)
+        if inside(root, relative, str(relative), errors) is not None:
+            check_skill(root, skill, errors)
+    for metadata in (root / 'skills').glob('*/*/agents/openai.yaml'):
+        skill = metadata.parent.parent / 'SKILL.md'
+        if not skill.is_file():
+            errors.append(f'{skill.relative_to(root)}: missing for agents/openai.yaml')
+    check_licenses(root, skills, errors)
     check_manifests(root, errors)
     check_submodules(root, errors)
     check_adr_names(root, errors)
@@ -452,11 +497,8 @@ def main():
     skills = len(list((ROOT / 'skills').glob('*/*/SKILL.md')))
     records = len([p for p in (ROOT / 'docs' / 'agents' / 'adr').glob('*.md')
                    if p.name != 'README.md'])
-    gitmodules = ROOT / '.gitmodules'
-    submodules = len([line for line in gitmodules.read_text(encoding='utf-8').splitlines()
-                      if line.strip().startswith('[submodule ')]) if gitmodules.is_file() else 0
     print(f'Structure check passed: {skills} skills; {len(MANIFESTS)} manifests; '
-          f'{records} ADR filenames; {submodules} submodules update = none.')
+          f'{records} ADR filenames; submodule update policy.')
     return 0
 
 

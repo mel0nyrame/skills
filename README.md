@@ -44,7 +44,7 @@ The four `project-*` skills form a project-engineering suite: implementation and
 | --- | --- |
 | [recap](docs/knowledge/recap.md) | Turn conversations into reusable, traceable topic knowledge. Explicit invocation only. |
 
-The package contains **ten installable skills**. `pr`, `retro`, `writing-for-agents`, and `context7-mcp` are upstream Git submodules left unchecked out by default. They are excluded from the plugin and Skills CLI skill inventory. Their guides provide exact upstream links and separate installation instructions.
+`pr`, `retro`, `writing-for-agents`, and `context7-mcp` are upstream Git submodules left unchecked out by default. They are excluded from the plugin and Skills CLI skill inventory. Their guides provide exact upstream links and separate installation instructions.
 
 ## Install
 
@@ -155,7 +155,7 @@ claude plugin validate .claude-plugin/plugin.json --strict
 claude plugin validate .claude-plugin/marketplace.json --strict
 ```
 
-For packaging changes, also check actual skill discovery in an isolated Claude/Codex installation. A valid manifest alone does not establish that all ten skills load. Remote GitHub installation requires a published repository and separate verification.
+For packaging changes, also check actual skill discovery in an isolated Claude/Codex installation. A valid manifest alone does not establish that all bundled skills load. Remote GitHub installation requires a published repository and separate verification.
 
 Installation contracts: [Skills CLI](https://github.com/vercel-labs/skills), [Claude plugins](https://code.claude.com/docs/en/plugins), [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins).
 

@@ -8,7 +8,7 @@ The [2026-12-05 CI scope](2026-12-05-skill-script-ci.md) ran bundled script test
 
 ## Decision
 
-Run two jobs for pull requests and pushes to `main` when a change touches root `*.md`, `docs/**`, `skills/**`, `scripts/**`, `tests/**`, `.claude-plugin/**`, `.codex-plugin/**`, `.agents/plugins/**`, `.gitmodules`, `requirements-dev.txt`, or the workflow itself.
+Run two jobs for pull requests and pushes to `main` when a change touches root `*.md`, `docs/**`, `skills/**`, `scripts/**`, `tests/**`, `.claude-plugin/**`, `.codex-plugin/**`, `.agents/plugins/**`, `.gitmodules`, `LICENSE`, `requirements-dev.txt`, or the workflow itself.
 
 - `unittest` runs `test_check_adr.py`, `test_recap_*.py`, and `scripts.check_structure` on Ubuntu and Windows, keeping `PYTHONUTF8=0` and `PYTHONIOENCODING=utf-8`.
 - `repository-check` runs the [shared runner](../../../scripts/check_repository.py) on Ubuntu, which sequences regression tests, ADR validation, documentation checks, and structure checks.

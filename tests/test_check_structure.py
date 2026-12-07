@@ -55,6 +55,8 @@ class StructureTests(unittest.TestCase):
         (self.skill / 'agents').mkdir(parents=True)
         (self.skill / 'SKILL.md').write_text(skill_md(), encoding='utf-8')
         (self.skill / 'agents' / 'openai.yaml').write_text(openai_yaml(), encoding='utf-8')
+        self.write('LICENSE', 'Example license\n')
+        (self.skill / 'LICENSE').write_text('Example license\n', encoding='utf-8')
         self.write_manifests()
         adr = self.root / 'docs' / 'agents' / 'adr'
         adr.mkdir(parents=True)
@@ -70,6 +72,7 @@ class StructureTests(unittest.TestCase):
         (skill / 'agents').mkdir(parents=True)
         (skill / 'SKILL.md').write_text(skill_md(name=name), encoding='utf-8')
         (skill / 'agents' / 'openai.yaml').write_text(openai_yaml(), encoding='utf-8')
+        (skill / 'LICENSE').write_text('Example license\n', encoding='utf-8')
 
     def write(self, relative, text):
         path = self.root / relative
@@ -314,6 +317,54 @@ class StructureTests(unittest.TestCase):
                    '[submodule "upstream"]\n\tpath = skills/upstream\n'
                    '\tupdate = checkout # changed\n')
         self.assertError('must set update = none')
+
+    def test_distinct_skill_license_requires_attribution_notice(self):
+        license_file = self.skill / 'LICENSE'
+        license_file.write_text('Other license\n', encoding='utf-8')
+        self.assertError('use the root LICENSE')
+        (self.skill / 'NOTICE.md').write_text('Upstream provenance\n', encoding='utf-8')
+        self.assertEqual(self.errors(), [])
+        license_file.unlink()
+        self.assertError('LICENSE: unreadable')
+
+    def test_submodule_inspection_uses_git_config_syntax(self):
+        self.write('.gitmodules',
+                   '[SubModule "upstream"]\npath = skills/upstream\n'
+                   'UPDATE = "none" ; valid inline comment\n')
+        self.assertEqual(self.errors(), [])
+        self.write('.gitmodules',
+                   '[SubModule "upstream"]\npath = skills/upstream\n'
+                   'UPDATE = checkout\nupdate-extra = none\n')
+        self.assertError('must set update = none')
+
+    def test_invalid_manifest_path_is_diagnostic(self):
+        self.write_manifests(claude=plugin(skills=['bad\0path']))
+        self.assertError('invalid repository path')
+
+    def test_symlinked_skill_directory_outside_repository_is_diagnostic(self):
+        with tempfile.TemporaryDirectory() as outside:
+            other = Path(outside) / 'outside'
+            other.mkdir()
+            (other / 'SKILL.md').write_text(skill_md(name='outside'), encoding='utf-8')
+            try:
+                (self.root / 'skills' / 'external').symlink_to(outside, target_is_directory=True)
+            except (NotImplementedError, OSError) as error:
+                self.skipTest(f'directory symlinks unavailable: {error}')
+            self.assertError('points outside the repository')
+
+    def test_empty_and_nested_marketplace_sources_are_rejected(self):
+        self.write_manifests(claude_market=marketplace(
+            plugins=[{'name': 'sample-plugin', 'source': ''}]))
+        self.assertError('source must be a nonempty string')
+        self.write('nested/.claude-plugin/plugin.json', '{"name":"unrelated"}')
+        self.write_manifests(agents_market=marketplace(
+            plugins=[{'name': 'sample-plugin', 'source': {'path': './nested'}}]))
+        self.assertError('source for the repository plugin must resolve to the repository root')
+
+    def test_metadata_requires_a_skill_file(self):
+        self.add_skill('engineering', 'second')
+        (self.skill / 'SKILL.md').unlink()
+        self.assertError('missing for agents/openai.yaml')
 
     def test_adr_filenames_are_conventional_and_unique(self):
         adr = self.root / 'docs' / 'agents' / 'adr'
