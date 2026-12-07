@@ -26,7 +26,7 @@ Use `$project-engineering` standalone or `/skills:project-engineering` in Claude
 
 The assistant first reads instructions applying to the target paths, contribution guidance, and relevant documents. Before choosing an approach, it searches active decision topics and reads related proposals, selected choices, rejection reasons, and open questions. Changed conditions must be stated when reopening an earlier choice. Investigation scales with the task. One component change should not automatically become a whole-project audit.
 
-During design, it uses `project-adr` to preserve meaningful constraints, evaluated alternatives, and substantial proposals, including when implementation is deferred. It follows the project's decision rules and reuses the existing topic owner. The main instructions cover context, editing boundaries, implementation, and verification. [Knowledge governance](../../skills/engineering/project-engineering/references/PROJECT-GOVERNANCE.md) is loaded when creating or extending project knowledge; generated-artifact and persistent-data details have their own conditional routes.
+During design, it uses `project-adr` to preserve meaningful constraints, evaluated alternatives, and substantial proposals, including when implementation is deferred. It applies the creation criteria before the first proposal or record, follows the project's decision rules, and reuses the existing topic owner. The main instructions cover context, editing boundaries, implementation, and verification. [Knowledge governance](../../skills/engineering/project-engineering/references/PROJECT-GOVERNANCE.md) is loaded when creating or extending project knowledge; generated-artifact and persistent-data details have their own conditional routes.
 
 For the first decision in a project whose existing instructions lack maintenance rules, or for requested ongoing maintenance, it reads [project integration](../../skills/engineering/project-adr/references/PROJECT-INTEGRATION.md). That workflow defines standing triggers, directory contracts, and authorization for wiring checks.
 
@@ -36,7 +36,7 @@ Persistent-data changes require understanding ownership, retention, deletion, an
 
 For generated artifacts or persistent-data changes, the assistant reads the matching [change-boundary checklist](../../skills/engineering/project-engineering/references/CHANGE-BOUNDARIES.md) before editing. The main workflow retains the reading conditions and completion checks; detailed branch rules are loaded when applicable.
 
-After implementation, the assistant runs focused checks, inspects actual results, and synchronizes affected documentation and decision facts. A verification claim should identify the check and outcome.
+After implementation, the assistant runs focused checks and inspects actual results. It applies the [record maintenance conditions](../../skills/engineering/project-adr/references/RECORDS.md#maintain-a-record) to affected decision topics in the same change, including reference repair and replacement relationships. A verification claim should identify the check and outcome.
 
 ## Files you may receive
 

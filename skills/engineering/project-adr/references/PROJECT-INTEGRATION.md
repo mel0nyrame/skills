@@ -6,7 +6,7 @@ For requested ongoing maintenance, complete this workflow. On the first decision
 
 Locate the actual instruction source, decision directory, template, lifecycle, and checks. Use [discovery](../SKILL.md#locate-rules-and-records) to resolve conventions. Preserve valid short formats, optional states, and existing exceptions.
 
-Reuse a detailed rule owner; otherwise place the contract in the decision directory's `README.md`. Cover creation criteria, naming, format, retrieval, capture, synchronization, replacement, and archival. Use project actions and paths so the contract works without an external skill installation.
+Reuse a detailed rule owner; otherwise place the contract in the decision directory's `README.md`. Cover creation criteria, naming, format, retrieval, capture, the maintenance threshold, replacement, and archival. Use project actions and paths so the contract works without an external skill installation.
 
 ## 2. Add the standing trigger
 
@@ -16,11 +16,14 @@ Merge a short rule into the existing instructions. Adapt the language and resolv
 ## Decision maintenance
 
 Before related design or implementation, read relevant active decisions and their
-reasons. Preserve meaningful constraints, evaluated alternatives, and substantial
-proposals in one topic owner during discussion and before pausing. Distinguish
-recommendations, selections, and implementation evidence. Synchronize affected
-facts and replacement links with implementation; validate before delivery.
-See [decision rules](docs/adr/README.md) for criteria, format, lifecycle, and checks.
+reasons. Check the decision criteria before the first proposal or record; keep
+routine proposals in the issue or discussion. Preserve qualifying constraints,
+evaluated alternatives, and substantial proposals in one topic owner during
+discussion and before pausing. Distinguish recommendations, selections, and
+implementation evidence. Change a record only when the maintenance threshold
+applies, and verify a discrepancy against current behavior before editing.
+See [decision rules](docs/adr/README.md) for criteria, format, lifecycle, checks,
+and maintenance.
 ```
 
 Verify that the link reaches the shared contract and record directory. Leave external discussion skills unchanged.

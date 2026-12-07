@@ -26,7 +26,7 @@ Capture and resume durable decision topics during design, before implementation 
 
 The [glossary](../../../GLOSSARY.md) defines the topic, record, and accepted/implemented distinction used here. Acceptance may come from user confirmation or an agent's autonomous engineering choice within existing task authorization. A recommendation alone remains proposed.
 
-The project-level [recording convention](README.md) provides one contract for ordinary discussions and external interview workflows. The skill's [discussion branch](../../../skills/engineering/project-adr/references/DISCUSSIONS.md) owns the capture and resumption procedure.
+The project-level [recording convention](README.md) provides one contract for ordinary discussions and external interview workflows. The skill's [discussion branch](../../../skills/engineering/project-adr/references/DISCUSSIONS.md) owns the capture and resumption procedure. The [2026-12-06 scope decision](2026-12-06-scope-adr-creation-and-maintenance.md) later narrowed creation eligibility and implementation maintenance; this record still owns capture, resumption, and lifecycle.
 
 ### Implementation scope
 

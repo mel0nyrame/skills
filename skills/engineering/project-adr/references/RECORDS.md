@@ -28,21 +28,24 @@ Cover these propositions in the project's permitted structure:
 
 The default requires four separate nonempty sections. A chosen-technology list alone does not supply alternatives. Add dates, owners, and other fields when required by the project. Put replacement direction, scope, and links near the state.
 
-Engineering documents own current operating details; decisions own the reasons for choices. Link those owners rather than copying their inventories. Maintain affected active records first and preserve unique reasons; cosmetic consistency alone does not justify rewriting historical records.
+Engineering documents own current operating details; decisions own the reasons for choices. Link those owners rather than copying their inventories. Apply the maintenance threshold to affected active records and preserve unique reasons; cosmetic consistency alone does not justify rewriting historical records.
 
 ## Maintain a record
 
-Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Classify the change:
+Compare affected records with current code, configuration, tests, documentation, active same-topic records, and inbound links. Check replacement first, then apply every obligation that holds:
 
 | Situation | Action |
 | --- | --- |
-| Implementation facts change; choice holds | Update paths, names, defaults, owners, and implementation evidence directly |
-| Candidates, recommendations, or open questions evolve; a pending choice is selected | Update the existing topic owner |
-| An accepted or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons |
-| Partial replacement | Keep each record's unique rationale, constraints, alternatives, and valid scope; cross-link the replaced scope |
-| Full replacement | Consolidate only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links |
-| Nearby topics remain independent | Keep both active |
+| A selected or implemented choice is replaced | Follow project replacement rules; by default create a successor and cross-link both records, preserving the original choice and reasons. Repair affected references and update decision-relevant facts in the same change. |
+| The decision still holds, and both a reference and decision-relevant facts need attention | Repair the reference and update those passages in the same change; state what remains unverified. |
+| The decision still holds, and only a reference broke | Repair the reference |
+| The decision still holds, and only assumptions, scope, risks, or verification evidence changed | Update those passages in the same change; state what remains unverified |
+| A routine implementation change, with no reference repair or decision-relevant update needed | Leave the record unchanged |
+
+Meaningful discussion progress, including a substantial proposal with no choice selected yet, and selecting a pending candidate maintain the existing topic owner; [discussion capture](DISCUSSIONS.md) owns that checkpoint. Partial replacement keeps each record's unique rationale, constraints, alternatives, and valid scope, and cross-links the replaced scope. Full replacement consolidates only after preserving meaningful reasons, alternatives, consequences, verification, gaps, and reconsideration conditions, and repairing inbound links. Nearby topics remain independent and active.
 
 Reopening evaluation alone does not establish replacement. Review active same-topic records for every new record, including replacement of an accepted but unimplemented choice. Record the resulting relationship or independence. Preserve files and pending actions when consolidation or retirement exceeds authorization.
+
+When a record and implementation disagree, establish current behavior from implementation, effective configuration, and applicable tests, and recover the chosen constraint and rationale from the record. Classify the divergence as an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence cannot resolve instead of editing either side to match the other. State which claims remain unverified; a record's state does not establish implementation.
 
 Archive or deletion additionally requires the [retirement protocol](LIFECYCLE.md#archive-or-delete). Archived bodies remain frozen.
