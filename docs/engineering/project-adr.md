@@ -31,11 +31,10 @@ Use a maintenance request when an existing record or implementation changes:
 ```text
 $skills:project-adr
 Inspect existing decisions about uploaded-file storage. If the choice changed,
-record new reasons and real alternatives, and link old and new records. While
-the change does not replace the choice, repair a broken reference and update
-decision-relevant assumptions, scope, risks, or verification in the same change
-when both apply, stating what remains unverified.
-Show the proposed file changes first. Do not archive or delete other records.
+record new reasons and real alternatives, and link old and new records.
+Otherwise repair broken references and update affected assumptions, scope,
+risks, or verification. Show the proposed file changes first. Do not archive or
+delete other records.
 ```
 
 Use `$project-adr` standalone or `/skills:project-adr` in Claude Code. Ordinary discussions and external interview skills use the same project rules and topic owner; neither requires editing the external skill.
@@ -83,9 +82,9 @@ The assistant reads [default-state definitions](../../skills/engineering/project
 
 ## Maintain records for decision-relevant changes
 
-A routine implementation change leaves a record unchanged when the decision, its evidence, and its references still apply. Check replacement first. When a change does not replace the choice, a move that breaks a reference is repaired; when the same change also affects the decision's assumptions, scope, risks, or verification evidence, update those passages too and state what remains unverified. A change that affects only those passages with valid references updates only them. Discussion progress on the same topic, including a proposal with no selected choice, updates the existing record. A changed choice needs a clear relationship with the earlier decision; its replacement also repairs affected references and updates decision-relevant facts. Partial replacement can leave unique reasons in both records; deleting the older record for tidiness would lose them.
+A routine implementation change leaves a record unchanged when the decision, its evidence, and its references still apply. Check replacement first. When a change does not replace the choice, a move that breaks a reference is repaired, and changed assumptions, scope, risks, or verification update those passages in the same change; state what remains unverified. Discussion progress on the same topic, including a proposal with no selected choice, updates the existing record. A changed choice needs a clear relationship with the earlier decision; replacement also repairs references and records the new facts. Partial replacement can leave unique reasons in both records, so deleting the older record for tidiness would lose them.
 
-When a record and implementation disagree, verify current behavior from implementation, effective configuration, and applicable tests. Use the record for the chosen constraint and rationale, then look for an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence does not resolve. A record's state is decision metadata; implementation needs separate evidence.
+When a record and implementation disagree, verify current behavior from implementation, effective configuration, and applicable tests, then treat the gap as an implementation regression, stale wording, or an authorized replacement. Report a discrepancy that the evidence does not resolve. A record's state is decision metadata; implementation needs separate evidence.
 
 Archiving and deletion follow task authorization. Archived bodies remain frozen. Missing historical alternatives remain an evidence gap rather than invented template content.
 

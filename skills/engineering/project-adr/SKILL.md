@@ -33,9 +33,9 @@ When starting or resuming a design discussion, use [discussion capture](referenc
 
 ## Maintain current facts and decisions
 
-Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. It owns the replacement, reference-repair, update, and routine-change branches. When discussion also produces durable progress, use [discussion capture](references/DISCUSSIONS.md) on the same topic owner. Extend review beyond affected topics only when requested.
+Before adding, updating, or replacing a record, apply [record maintenance](references/RECORDS.md#maintain-a-record) to the affected topics. When discussion also produces durable progress, use [discussion capture](references/DISCUSSIONS.md) on the same topic owner. Extend review beyond affected topics only when requested.
 
-When a record and implementation disagree, [verify current behavior](references/RECORDS.md#maintain-a-record) before editing. Status describes the decision; implementation evidence is separate.
+When a record and implementation disagree, [verify current behavior](references/RECORDS.md#maintain-a-record) before editing. Status describes the decision, not implementation.
 
 Before archive or deletion, read [the retirement protocol](references/LIFECYCLE.md#archive-or-delete). Keep archived bodies frozen and preserve pending actions when lifecycle work exceeds authorization.
 

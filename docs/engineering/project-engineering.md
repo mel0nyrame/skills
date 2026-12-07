@@ -36,7 +36,7 @@ Persistent-data changes require understanding ownership, retention, deletion, an
 
 For generated artifacts or persistent-data changes, the assistant reads the matching [change-boundary checklist](../../skills/engineering/project-engineering/references/CHANGE-BOUNDARIES.md) before editing. The main workflow retains the reading conditions and completion checks; detailed branch rules are loaded when applicable.
 
-After implementation, the assistant runs focused checks and inspects actual results. It applies the [record maintenance conditions](../../skills/engineering/project-adr/references/RECORDS.md#maintain-a-record) to affected decision topics in the same change: repair a reference broken by a move, and update decision-relevant facts and replacement links, doing both when the same change needs them. A verification claim should identify the check and outcome.
+After implementation, the assistant runs focused checks and inspects actual results. It applies the [record maintenance conditions](../../skills/engineering/project-adr/references/RECORDS.md#maintain-a-record) to affected decision topics in the same change, including reference repair and replacement relationships. A verification claim should identify the check and outcome.
 
 ## Files you may receive
 

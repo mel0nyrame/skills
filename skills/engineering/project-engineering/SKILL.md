@@ -38,7 +38,7 @@ When creating or extending instructions, engineering documents, capability entri
 
 ## 4. Validate and deliver
 
-Run focused project checks and inspect the results, including affected generated outputs, data migrations, and recovery or rollback effects. Apply [record maintenance](../project-adr/references/RECORDS.md#maintain-a-record) to affected topics in the same change: repair a reference broken by a move, and update decision-relevant facts and replacement relationships, doing both when they overlap. Routine implementation changes leave records unchanged. Keep selected but unfinished work distinct from implemented behavior.
+Run focused project checks and inspect the results, including affected generated outputs, data migrations, and recovery or rollback effects. Apply [record maintenance](../project-adr/references/RECORDS.md#maintain-a-record) to affected topics in the same change, including reference repair and replacement. Routine implementation changes leave records unchanged. Keep selected but unfinished work distinct from implemented behavior.
 
 Report the change, check results, knowledge locations, and unresolved limits. If no knowledge or decision update is needed, say why.
 
