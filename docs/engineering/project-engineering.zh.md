@@ -36,7 +36,7 @@ $skills:project-engineering
 
 涉及生成物或持久数据变更时，助手会在修改前读取对应的[变更边界检查项](../../skills/engineering/project-engineering/references/CHANGE-BOUNDARIES.md)。主流程保留读取条件和完成检查，详细分支规则按任务需要加载。
 
-实现后，助手运行与改动匹配的检查并查看实际结果，对受影响的决策议题应用[记录维护条件](../../skills/engineering/project-adr/references/RECORDS.md#maintain-a-record)，在同一变更中修复引用、更新决策相关事实和替代关系。不能只写“已经验证”，却没有说明执行过什么。
+实现后，助手运行与改动匹配的检查并查看实际结果，在同一变更中对受影响的决策议题应用[记录维护条件](../../skills/engineering/project-adr/references/RECORDS.md#maintain-a-record)，按需修复引用、更新决策相关事实和替代关系。不能只写“已经验证”，却没有说明执行过什么。
 
 ## 最后会修改或生成哪些文件
 
