@@ -122,6 +122,27 @@ class StructureTests(unittest.TestCase):
             encoding='utf-8')
         self.assertEqual(self.errors(), [])
 
+    def test_frontmatter_block_can_contain_indented_separator(self):
+        (self.skill / 'SKILL.md').write_text(
+            '---\nname: sample\ndescription: |-\n  ---\n---\n',
+            encoding='utf-8')
+        self.assertEqual(self.errors(), [])
+
+    def test_explicit_boolean_tags_require_unquoted_yaml_1_2_spelling(self):
+        for value in ('yes', 'invalid', '"false"'):
+            with self.subTest(value=value):
+                (self.skill / 'agents' / 'openai.yaml').write_text(
+                    f'policy: {{allow_implicit_invocation: !!bool {value}}}\n',
+                    encoding='utf-8')
+                self.assertError('expected the unquoted boolean true or false')
+
+    def test_malformed_typed_scalars_are_reported(self):
+        for value in ('2026-13-12', '!!int invalid', '!!float invalid'):
+            with self.subTest(value=value):
+                (self.skill / 'agents' / 'openai.yaml').write_text(
+                    f'metadata: {value}\n', encoding='utf-8')
+                self.assertError('invalid YAML scalar')
+
     def test_inline_policy_is_accepted(self):
         (self.skill / 'SKILL.md').write_text(
             skill_md(extra='disable-model-invocation: true\n'), encoding='utf-8')

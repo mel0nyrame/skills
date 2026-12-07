@@ -8,12 +8,12 @@ The [2026-12-05 CI scope](2026-12-05-skill-script-ci.md) ran bundled script test
 
 ## Decision
 
-Run two jobs for pull requests and pushes to `main` when a change touches root `*.md`, `docs/**`, `skills/**`, `scripts/**`, `tests/**`, `.claude-plugin/**`, `.codex-plugin/**`, `.agents/plugins/**`, `.gitmodules`, or the workflow itself.
+Run two jobs for pull requests and pushes to `main` when a change touches root `*.md`, `docs/**`, `skills/**`, `scripts/**`, `tests/**`, `.claude-plugin/**`, `.codex-plugin/**`, `.agents/plugins/**`, `.gitmodules`, `requirements-dev.txt`, or the workflow itself.
 
 - `unittest` runs `test_check_adr.py`, `test_recap_*.py`, and `scripts.check_structure` on Ubuntu and Windows, keeping `PYTHONUTF8=0` and `PYTHONIOENCODING=utf-8`.
 - `repository-check` runs the [shared runner](../../../scripts/check_repository.py) on Ubuntu, which sequences regression tests, ADR validation, documentation checks, and structure checks.
 
-Keep documentation and decision checks on one system; the matrix keeps the existing path, locking, and encoding coverage. This replaces the 2026-12-05 CI scope and extends the runner decision without changing its local command contract. Host discovery and plugin manifest validation stay manual.
+Keep documentation and decision checks on one system; the matrix keeps the existing path, locking, and encoding coverage. This replaces the 2026-12-05 CI scope and extends the runner decision with the same local command and a development dependency. Host discovery and plugin manifest validation stay manual.
 
 ## Alternatives
 
@@ -24,4 +24,4 @@ Keep documentation and decision checks on one system; the matrix keeps the exist
 
 ## Consequences and risks
 
-Prose-only changes now start CI; both jobs complete quickly because they reuse the existing runner. Windows does not run documentation or ADR checks, so a Windows-specific defect in those checkers surfaces locally rather than in CI. Workflow syntax is proven only when Actions runs the file; no local parser validates it. The structure check uses PyYAML's SafeLoader through a development-only pinned dependency; CI installs `requirements-dev.txt`, and a missing dependency prints an install hint. Published skills do not import it. Reconsider the triggers if the workflow runtime grows enough to slow ordinary documentation changes. See [maintenance instructions](../../maintaining.md) for triggers, coverage, and local commands.
+Prose-only changes start both jobs. The matrix keeps its focused selectors, and the Ubuntu repository check uses the shared runner. The Windows job tests the ADR validator on fixtures. The Ubuntu job checks the repository's decision and documentation files. Workflow syntax is proven only when Actions runs the file; no local parser validates it. The structure check uses PyYAML's SafeLoader through a development-only pinned dependency; CI installs `requirements-dev.txt`, and a missing dependency prints an install hint. Published skills do not import it. Reconsider the triggers if the workflow runtime grows enough to slow ordinary documentation changes. See [maintenance instructions](../../maintaining.md) for triggers, coverage, and local commands.

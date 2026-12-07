@@ -53,6 +53,14 @@ def loader():
         return LOADER
 
     class RepositoryLoader(yaml.SafeLoader):
+        def construct_boolean(self, node):
+            value = self.construct_scalar(node)
+            if node.style is not None or not BOOLEAN.fullmatch(value):
+                raise yaml.constructor.ConstructorError(
+                    None, None, 'expected the unquoted boolean true or false',
+                    node.start_mark)
+            return value.lower() == 'true'
+
         def construct_mapping(self, node, deep=False):
             seen = set()
             for key_node, _ in node.value:
@@ -75,6 +83,8 @@ def loader():
         character: entries for character, entries in resolvers.items() if entries}
     RepositoryLoader.add_implicit_resolver(
         'tag:yaml.org,2002:bool', BOOLEAN, list('tTfF'))
+    RepositoryLoader.add_constructor(
+        'tag:yaml.org,2002:bool', RepositoryLoader.construct_boolean)
     LOADER = RepositoryLoader
     return LOADER
 
@@ -114,6 +124,9 @@ def load_yaml(text, label, errors):
         where = f' at line {mark.line + 1}' if mark is not None else ''
         errors.append(f'{label}: invalid YAML{where}: {problem}')
         return None
+    except (ValueError, KeyError) as error:
+        errors.append(f'{label}: invalid YAML scalar: {error}')
+        return None
     except RecursionError:
         errors.append(f'{label}: YAML nesting is too deep')
         return None
@@ -147,7 +160,7 @@ def frontmatter(path, label, errors):
         errors.append(f'{label}: missing frontmatter')
         return None
     for index in range(1, len(lines)):
-        if lines[index].strip() == '---':
+        if lines[index].rstrip() == '---':
             return load_yaml('\n'.join(lines[1:index]), label, errors)
     errors.append(f'{label}: unterminated frontmatter')
     return None
