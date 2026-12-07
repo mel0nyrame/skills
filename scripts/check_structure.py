@@ -106,7 +106,7 @@ def describe(value):
     if isinstance(value, str):
         return f'the string {value!r}'
     if isinstance(value, list):
-        return 'a list'
+        return 'a list' if value else 'an empty list'
     if isinstance(value, dict):
         return 'a mapping'
     if isinstance(value, (int, float)):
@@ -225,13 +225,12 @@ def check_skill(root, path, errors):
     if skill.relative_to(root).as_posix() == 'skills/knowledge/recap' and not explicit:
         errors.append(f'{label}/SKILL.md: recap must set disable-model-invocation: true')
         explicit = True
-    if explicit:
-        if policy is None or 'allow_implicit_invocation' not in policy:
-            errors.append(f'{metadata_label}: explicit-only skill must set '
-                          'policy.allow_implicit_invocation: false')
-        elif invocation is True:
-            errors.append(f'{metadata_label}: explicit-only skill must set '
-                          'policy.allow_implicit_invocation: false')
+    if explicit and (policy is None or 'allow_implicit_invocation' not in policy or invocation is True):
+        errors.append(f'{metadata_label}: explicit-only skill must set '
+                      'policy.allow_implicit_invocation: false')
+    elif invocation is False and not explicit:
+        errors.append(f'{label}/SKILL.md: set disable-model-invocation: true to match '
+                      'agents/openai.yaml policy.allow_implicit_invocation: false')
 
 
 def json_object(path, label, errors):

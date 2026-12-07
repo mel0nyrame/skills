@@ -12,11 +12,11 @@ The original decision selected repository-owned standard-library checks. The [20
 
 The original forward fixtures recorded the source commit and byte hashes so results could be checked against the tested version. They are retained in Git history.
 
-Use the [local runner](../../../scripts/check_repository.py) for regression, ADR, and documentation checks. It stops on failure and preserves the exit code. File and name selectors narrow unittest discovery; subsequent checks stay in scope. A local Windows run produced subprocess decoding errors without UTF-8 streams. Set `PYTHONIOENCODING=utf-8` and keep `PYTHONUTF8=0` to exercise locale-dependent defaults.
+Use the [local runner](../../../scripts/check_repository.py) for regression, ADR, documentation, and structure checks. It stops on failure and preserves the exit code. File and name selectors narrow unittest discovery; subsequent checks stay in scope. A local Windows run produced subprocess decoding errors without UTF-8 streams. Set `PYTHONIOENCODING=utf-8` and keep `PYTHONUTF8=0` to exercise locale-dependent defaults.
 
 The repository's `AGENTS.md` directs decision creation and maintenance to the repository-owned `project-adr` skill so changes use the checked-out rules rather than a potentially stale installed copy. This extends the existing check and decision-maintenance contracts; no selected policy is replaced and no successor record is needed.
 
-The [documentation checker](../../../scripts/check_docs.py) and [PR-body checker](../../../scripts/check_pr_body.py) implement local mechanical checks. [Review standards](../../../CODING_STANDARDS.md) own semantic judgments and bounded tool output; [maintenance instructions](../../maintaining.md) own command usage and limits.
+The [documentation checker](../../../scripts/check_docs.py) and [PR-body checker](../../../scripts/check_pr_body.py) implement local mechanical checks. The [current CI decision](2026-12-07-ci-repository-checks.md) describes the structure checker and which checks run in CI. [Review standards](../../../CODING_STANDARDS.md) own semantic judgments and bounded tool output; [maintenance instructions](../../maintaining.md) own command usage and limits.
 
 Existing packaging and decision-capture policies remain active; this topic replaces no prior record.
 

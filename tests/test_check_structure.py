@@ -20,7 +20,7 @@ def skill_md(name='sample', description='Use when testing structure.', extra='')
     return f'---\nname: {name}\ndescription: {description}\n{extra}---\n\n# Sample\n'
 
 
-def openai_yaml(implicit='false', extra=''):
+def openai_yaml(implicit='true', extra=''):
     return ('interface:\n  display_name: "Sample"\n  short_description: "Sample skill"\n'
             f'policy:\n  allow_implicit_invocation: {implicit}\n{extra}')
 
@@ -181,6 +181,8 @@ class StructureTests(unittest.TestCase):
         self.assertError("duplicate key 'display_name' at line 3")
 
     def test_merge_keys_and_flow_roots_are_accepted(self):
+        (self.skill / 'SKILL.md').write_text(
+            skill_md(extra='disable-model-invocation: true\n'), encoding='utf-8')
         (self.skill / 'agents' / 'openai.yaml').write_text(
             'defaults: &defaults\n  allow_implicit_invocation: false\n'
             'policy:\n  <<: *defaults\n', encoding='utf-8')
@@ -199,7 +201,7 @@ class StructureTests(unittest.TestCase):
 
     def test_manifest_root_must_be_an_object(self):
         self.write('.claude-plugin/plugin.json', '[]')
-        self.assertError('expected a JSON object, got a list')
+        self.assertError('expected a JSON object, got an empty list')
         self.write('.codex-plugin/plugin.json', '"plugin"')
         self.assertError('got the string')
         self.write('.claude-plugin/marketplace.json', 'null')
@@ -218,6 +220,8 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(self.errors(), [])
 
     def test_skill_roots_are_typed_and_contained(self):
+        self.write_manifests(claude=plugin(skills=[]))
+        self.assertError('skills must be a nonempty list of paths, got an empty list')
         self.write_manifests(claude=plugin(skills='./skills/'))
         self.assertError('skills must be a nonempty list of paths, got the string')
         self.write_manifests(claude=plugin(skills=['./skills/', 5]))
@@ -239,6 +243,8 @@ class StructureTests(unittest.TestCase):
         self.assertError('plugin manifests: versions differ')
 
     def test_marketplace_plugins_are_typed(self):
+        self.write_manifests(claude_market=marketplace(plugins=[]))
+        self.assertError('plugins must be a nonempty list of objects, got an empty list')
         self.write_manifests(claude_market=marketplace(plugins='./'))
         self.assertError('plugins must be a nonempty list of objects, got the string')
         self.write_manifests(claude_market=marketplace(plugins=['./']))
@@ -303,7 +309,8 @@ class StructureTests(unittest.TestCase):
         (path / 'agents/openai.yaml').write_text(
             openai_yaml(implicit='true'), encoding='utf-8')
         self.assertError('explicit-only skill must set policy.allow_implicit_invocation: false')
-        (path / 'agents/openai.yaml').write_text(openai_yaml(), encoding='utf-8')
+        (path / 'agents/openai.yaml').write_text(
+            openai_yaml(implicit='false'), encoding='utf-8')
         self.assertEqual(self.errors(), [])
 
     def test_duplicate_merge_keys_are_reported(self):
@@ -322,6 +329,14 @@ class StructureTests(unittest.TestCase):
         (self.skill / 'agents' / 'openai.yaml').write_text(
             openai_yaml(implicit='false'), encoding='utf-8')
         self.assertEqual(self.errors(), [])
+
+    def test_codex_opt_out_requires_skill_frontmatter_opt_out(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            openai_yaml(implicit='false'), encoding='utf-8')
+        for frontmatter in ('', 'disable-model-invocation: false\n'):
+            with self.subTest(frontmatter=frontmatter):
+                (self.skill / 'SKILL.md').write_text(skill_md(extra=frontmatter), encoding='utf-8')
+                self.assertError('set disable-model-invocation: true to match')
 
     def test_explicit_only_flag_must_be_boolean(self):
         (self.skill / 'SKILL.md').write_text(

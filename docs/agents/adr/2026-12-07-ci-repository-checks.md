@@ -13,7 +13,7 @@ Run two jobs for pull requests and pushes to `main` when a change touches root `
 - `unittest` runs `test_check_adr.py`, `test_recap_*.py`, and `scripts.check_structure` on Ubuntu and Windows, keeping `PYTHONUTF8=0` and `PYTHONIOENCODING=utf-8`.
 - `repository-check` runs the [shared runner](../../../scripts/check_repository.py) on Ubuntu, which sequences regression tests, ADR validation, documentation checks, and structure checks.
 
-Keep documentation and decision checks on one system; the matrix keeps the existing path, locking, and encoding coverage. This replaces the 2026-12-05 CI scope and extends the runner decision with the same local command and a development dependency. Host discovery and plugin manifest validation stay manual.
+Keep documentation and decision checks on one system; the matrix keeps the existing path, locking, and encoding coverage. This replaces the 2026-12-05 CI scope and extends the runner decision with the same local command and a development dependency. The structure checker validates this repository's manifest conventions and requires explicit-only invocation settings to agree across both hosts. Verify manifest acceptance and skill discovery in the actual hosts.
 
 ## Alternatives
 
