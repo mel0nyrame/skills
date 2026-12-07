@@ -2,13 +2,11 @@
 
 ## Project Structure
 
-- `skills/<category>/<name>/` contains each skill's `SKILL.md`, `agents/openai.yaml`, and optional `references/` or `scripts/`. Categories are `engineering`, `thinking`, `research`, and `knowledge`.
-- `docs/<category>/<name>.md` and `<name>.zh.md` are paired usage guides. Project decisions live in `docs/agents/adr/`.
-- `.claude-plugin/`, `.codex-plugin/`, and `.agents/plugins/` expose the same skill sources through plugin manifests and marketplaces. Python regression tests live in `tests/`.
+Skill layout, plugin manifests, decision filenames, and documentation links have machine checks; see [repository checks](docs/maintaining.md). Project decisions live in `docs/agents/adr/`.
 
 ## Development and Validation
 
-There is no build step. Run checks from the repository root:
+Run checks from the repository root:
 
 ```sh
 python3 -B -m scripts.check_repository
@@ -17,19 +15,15 @@ claude plugin validate .claude-plugin/plugin.json --strict
 claude plugin validate .claude-plugin/marketplace.json --strict
 ```
 
-These commands run regression tests, validate active decisions and documentation, preview skill discovery without installing, and validate Claude manifests. See [maintenance checks](docs/maintaining.md) for PR-body checks.
+The shared runner checks tests, decisions, documentation, and structure. CI runs it for instruction, documentation, and checker changes; [repository checks](docs/maintaining.md) owns the triggers and platform coverage. The `npx` and `claude` commands verify real host discovery and manifest acceptance, which these checks do not.
 
 ## Style and Naming
 
-Write skill instructions in English. Synchronize English and Chinese READMEs and usage guides. Use kebab-case skill names. Update directory names, frontmatter, UI metadata, invocation prompts, and cross-references together.
-
-Follow existing four-space Python and two-space JSON/YAML indentation. Keep `SKILL.md` focused; link conditional details in supporting references. Preserve invocation policies, including `recap`'s explicit-only settings.
+Write skill instructions in English. Follow existing four-space Python and two-space JSON/YAML indentation. Keep `SKILL.md` focused; link conditional details in supporting references. Preserve invocation policies set by project decisions.
 
 ## Testing Expectations
 
-Use Python's standard-library `unittest`; name files `tests/test_*.py` and methods `test_*`. Keep `tests/` for behavioral regression tests of bundled skill scripts. ADR checker changes must preserve English/Chinese compatibility, invalid-input rejection, and archive exclusions. Documentation edits require link, anchor, and bilingual-pair checks.
-
-Packaging changes must still discover ten bundled skills. Verify actual Claude/Codex discovery in isolated configuration directories; schema validation alone is insufficient.
+Keep `tests/` for behavioral regression tests of bundled skill scripts. Packaging changes must keep every bundled skill discoverable. Verify actual Claude and Codex discovery in isolated configuration directories; schema results and structure checks do not establish it.
 
 ## Decision Maintenance
 
@@ -39,9 +33,9 @@ Use this repository's [project-adr skill](skills/engineering/project-adr/SKILL.m
 
 Before changing manifests or submodule policy, read the [packaging decisions](docs/agents/adr/). Maintain affected records with implementation changes.
 
-For releases, follow [the version policy](docs/agents/adr/0003--repository-release-versions.md). Keep both plugin versions equal and tag the merged `main` commit as `vX.Y.Z`.
+For releases, follow [the version policy](docs/agents/adr/0003--repository-release-versions.md) and tag the merged `main` commit as `vX.Y.Z`.
 
-Keep external upstream submodules unchecked out under their `update = none` policy. Populating upstream collections can alter recursive discovery. Keep credentials outside repository files. Preserve third-party notices and synchronize original-content license copies with root `LICENSE`.
+Keep external upstream submodules unchecked out. Populating upstream collections can alter recursive discovery. Keep credentials outside repository files. Preserve third-party notices and synchronize original-content license copies with root `LICENSE`.
 
 ## Commits and Pull Requests
 
