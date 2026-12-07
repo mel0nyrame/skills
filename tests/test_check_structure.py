@@ -13,27 +13,41 @@ STRUCTURE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(STRUCTURE)
 
 
-def skill_md(name='sample', description='Use when testing structure.'):
-    return f'---\nname: {name}\ndescription: {description}\n---\n\n# Sample\n'
+def skill_md(name='sample', description='Use when testing structure.', extra=''):
+    return f'---\nname: {name}\ndescription: {description}\n{extra}---\n\n# Sample\n'
 
 
-def openai_yaml(implicit=True):
-    return ('interface:\n  display_name: "Sample"\n'
-            '  short_description: "Sample skill"\n'
-            '  default_prompt: "Use $sample."\n'
-            'policy:\n  allow_implicit_invocation: '
-            f'{"true" if implicit else "false"}\n')
+def openai_yaml(implicit='true', interface=True):
+    lines = []
+    if interface:
+        lines += ['interface:', '  display_name: "Sample"',
+                  '  short_description: "Sample skill"',
+                  '  default_prompt: "Use $sample."']
+    if implicit is not None:
+        lines += ['policy:', f'  allow_implicit_invocation: {implicit}']
+    return '\n'.join(lines) + '\n'
 
 
-def plugin(name='sample-plugin', version='0.1.0', skills=None):
-    return {
+def plugin(name='sample-plugin', version='0.1.0', **overrides):
+    data = {
         'name': name,
         'version': version,
         'description': 'Sample plugin.',
         'author': {'name': 'sample'},
         'license': 'MIT',
-        'skills': skills if skills is not None else ['./skills/'],
+        'skills': ['./skills/'],
     }
+    data.update(overrides)
+    return data
+
+
+def marketplace(plugin_name='sample-plugin', name='sample-marketplace', **overrides):
+    data = {
+        'name': name,
+        'plugins': [{'name': plugin_name, 'source': './'}],
+    }
+    data.update(overrides)
+    return data
 
 
 class StructureTests(unittest.TestCase):
@@ -54,95 +68,217 @@ class StructureTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def write_manifests(self, claude=None, codex=None, market=None):
+    def add_skill(self, category, name):
+        skill = self.root / 'skills' / category / name
+        (skill / 'agents').mkdir(parents=True)
+        (skill / 'SKILL.md').write_text(skill_md(name=name), encoding='utf-8')
+        (skill / 'agents' / 'openai.yaml').write_text(
+            openai_yaml().replace('$sample', f'${name}'), encoding='utf-8')
+
+    def write(self, relative, text):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+
+    def write_manifests(self, claude=None, codex=None, claude_market=None,
+                        agents_market=None):
         claude = claude if claude is not None else plugin()
-        codex = codex if codex is not None else plugin()
-        codex['skills'] = './skills/'
-        market = market if market is not None else {
-            'name': 'sample-marketplace',
-            'plugins': [{'name': claude['name'], 'source': './'}],
-        }
-        agents_market = {
-            'name': market.get('name', 'sample-marketplace'),
-            'plugins': [{'name': claude['name'],
+        codex = codex if codex is not None else plugin(skills='./skills/')
+        claude_market = claude_market if claude_market is not None else marketplace()
+        agents_market = agents_market if agents_market is not None else {
+            'name': claude_market.get('name', 'sample-marketplace'),
+            'plugins': [{'name': claude.get('name'),
                          'source': {'source': 'local', 'path': './'}}],
         }
         for relative, data in (('.claude-plugin/plugin.json', claude),
                                ('.codex-plugin/plugin.json', codex),
-                               ('.claude-plugin/marketplace.json', market),
+                               ('.claude-plugin/marketplace.json', claude_market),
                                ('.agents/plugins/marketplace.json', agents_market)):
-            path = self.root / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(data), encoding='utf-8')
+            self.write(relative, json.dumps(data))
 
     def errors(self):
         return STRUCTURE.check(self.root)
 
+    def assertError(self, fragment):
+        errors = self.errors()
+        self.assertTrue(any(fragment in error for error in errors), errors)
+
     def test_valid_tree_passes(self):
         self.assertEqual(self.errors(), [])
 
-    def test_skill_name_must_match_directory(self):
-        (self.skill / 'SKILL.md').write_text(skill_md(name='other'), encoding='utf-8')
-        self.assertTrue(any('does not match directory' in e for e in self.errors()))
+    def test_empty_manifests_are_reported(self):
+        for relative in STRUCTURE.MANIFESTS:
+            self.write(relative, '{}')
+        errors = self.errors()
+        self.assertEqual(sum('missing name' in error for error in errors), 4, errors)
+        self.assertError('skills must be a path string')
 
-    def test_skill_requires_finite_description(self):
+    def test_manifest_root_must_be_an_object(self):
+        self.write('.claude-plugin/plugin.json', '[]')
+        self.assertError('expected a JSON object, got an array')
+        self.write('.codex-plugin/plugin.json', '"plugin"')
+        self.assertError('got a string')
+        self.write('.claude-plugin/marketplace.json', 'null')
+        self.assertError('got null')
+
+    def test_plugin_fields_are_typed(self):
+        self.write_manifests(claude=plugin(name=['sample']))
+        self.assertError('name must be a nonempty string, got an array')
+        self.write_manifests(claude=plugin(version=1))
+        self.assertError('version must be a nonempty string, got a number')
+        self.write_manifests(claude=plugin(author='sample'))
+        self.assertError('author must be an object, got a string')
+        self.write_manifests(claude=plugin(author={'name': 3}))
+        self.assertError('author: name must be a nonempty string, got a number')
+
+    def test_version_must_be_semver(self):
+        self.write_manifests(claude=plugin(version='1.0'), codex=plugin(version='1.0'))
+        self.assertError('version must be MAJOR.MINOR.PATCH')
+
+    def test_skill_roots_are_typed_and_contained(self):
+        self.write_manifests(claude=plugin(skills='./skills/'))
+        self.assertError('skills must be a nonempty list of paths, got a string')
+        self.write_manifests(claude=plugin(skills=['./skills/', 5]))
+        self.assertError('skills entries must be nonempty strings, got a number')
+        self.write_manifests(claude=plugin(skills=['../outside']))
+        self.assertError('points outside the repository')
+        self.add_skill('thinking', 'extra')
+        self.write_manifests(claude=plugin(skills=['./skills/engineering']))
+        self.assertError('not covered by plugin.json skills')
+
+    def test_codex_skill_root_is_typed(self):
+        self.write_manifests(codex=plugin(skills=['./skills/']))
+        self.assertError('skills must be a path string, got an array')
+
+    def test_plugin_names_and_versions_match(self):
+        self.write_manifests(codex=plugin(name='other-plugin'))
+        self.assertError('plugin manifests: names differ')
+        self.write_manifests(codex=plugin(version='0.2.0'))
+        self.assertError('plugin manifests: versions differ')
+
+    def test_marketplace_plugins_are_typed(self):
+        self.write_manifests(claude_market=marketplace(plugins='./'))
+        self.assertError('plugins must be a nonempty list of objects, got a string')
+        self.write_manifests(claude_market=marketplace(plugins=['./']))
+        self.assertError('plugins[0] must be an object, got a string')
+        self.write_manifests(claude_market=marketplace(plugins=[{'name': 1, 'source': './'}]))
+        self.assertError('plugins[0]: name must be a nonempty string, got a number')
+
+    def test_marketplace_sources_are_typed_and_contained(self):
+        self.write_manifests(claude_market=marketplace(
+            plugins=[{'name': 'sample-plugin', 'source': 3}]))
+        self.assertError('source must be a path or an object with path, got a number')
+        self.write_manifests(claude_market=marketplace(
+            plugins=[{'name': 'sample-plugin'}]))
+        self.assertError('missing source')
+        self.write_manifests(claude_market=marketplace(
+            plugins=[{'name': 'sample-plugin', 'source': '/tmp/outside'}]))
+        self.assertError('points outside the repository')
+        self.write_manifests(claude_market=marketplace(
+            plugins=[{'name': 'sample-plugin', 'source': './missing'}]))
+        self.assertError('lacks .claude-plugin/plugin.json')
+
+    def test_marketplace_must_list_plugin_and_agree(self):
+        self.write_manifests(claude_market=marketplace(plugin_name='other'))
+        self.assertError("plugin 'sample-plugin' is not listed")
+        self.write_manifests(claude_market=marketplace(name='one'),
+                             agents_market=marketplace(name='two'))
+        self.assertError('marketplaces: names differ')
+
+    def test_skill_frontmatter_is_typed(self):
+        (self.skill / 'SKILL.md').write_text(skill_md(name='other'), encoding='utf-8')
+        self.assertError('does not match directory')
+        (self.skill / 'SKILL.md').write_text(skill_md(name='Bad_Name'), encoding='utf-8')
+        self.assertError('invalid name')
         (self.skill / 'SKILL.md').write_text(skill_md(description='x' * 1025), encoding='utf-8')
-        self.assertTrue(any('1024' in e for e in self.errors()))
+        self.assertError('exceeds 1024')
+        (self.skill / 'SKILL.md').write_text('---\nname: sample\n---\n', encoding='utf-8')
+        self.assertError('missing description')
 
     def test_skill_requires_host_metadata(self):
         (self.skill / 'agents' / 'openai.yaml').unlink()
-        self.assertTrue(any('openai.yaml' in e for e in self.errors()))
+        self.assertError('missing agents/openai.yaml')
 
-    def test_invocation_policy_must_be_boolean(self):
+    def test_interface_keys_are_required_strings(self):
         (self.skill / 'agents' / 'openai.yaml').write_text(
-            openai_yaml().replace('true', 'yes'), encoding='utf-8')
-        self.assertTrue(any('allow_implicit_invocation' in e for e in self.errors()))
+            'interface:\n  display_name: "Sample"\n', encoding='utf-8')
+        self.assertError('missing short_description')
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            'interface:\n  display_name: 3\n  short_description: "S"\n', encoding='utf-8')
+        self.assertError('display_name must be a string, got the number 3')
 
-    def test_explicit_only_skill_disables_implicit_invocation(self):
+    def test_interface_values_are_scalars(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            'interface:\n  display_name: "Sample"\n  short_description: |\n'
+            '    A folded description\n    over two lines.\npolicy:\n'
+            '  allow_implicit_invocation: true\n', encoding='utf-8')
+        self.assertEqual(self.errors(), [])
+
+    def test_quoted_boolean_is_rejected(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            openai_yaml(implicit='"true"'), encoding='utf-8')
+        self.assertError('must be the unquoted boolean true or false')
+
+    def test_inline_mapping_is_unsupported_not_guessed(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            'interface:\n  display_name: "Sample"\n  short_description: "S"\n'
+            'policy: {allow_implicit_invocation: false}\n', encoding='utf-8')
+        self.assertError('uses an inline mapping or list; use block style')
+
+    def test_invalid_boolean_reports_once(self):
         (self.skill / 'SKILL.md').write_text(
-            skill_md().replace('---\n\n# Sample', 'disable-model-invocation: true\n---\n\n# Sample'),
-            encoding='utf-8')
-        self.assertTrue(any('explicit-only' in e for e in self.errors()))
+            skill_md(extra='disable-model-invocation: true\n'), encoding='utf-8')
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            openai_yaml(implicit='"false"'), encoding='utf-8')
+        errors = self.errors()
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn('unquoted boolean', errors[0])
 
-    def test_manifest_versions_must_match(self):
-        self.write_manifests(codex=plugin(version='0.2.0'))
-        self.assertTrue(any('versions differ' in e for e in self.errors()))
+    def test_inline_root_is_rejected(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            '{interface: {display_name: Sample}}\n', encoding='utf-8')
+        self.assertError('root must be a block mapping')
 
-    def test_skill_must_be_under_declared_roots(self):
-        self.write_manifests(claude=plugin(skills=['./skills/thinking/']))
-        self.assertTrue(any('not covered by plugin.json' in e for e in self.errors()))
+    def test_duplicate_keys_are_reported(self):
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            'interface:\n  display_name: "Sample"\n  display_name: "Other"\n'
+            '  short_description: "S"\n', encoding='utf-8')
+        self.assertError('duplicate key')
 
-    def test_marketplace_must_list_plugin(self):
-        self.write_manifests(market={'name': 'sample-marketplace',
-                                     'plugins': [{'name': 'other', 'source': './'}]})
-        self.assertTrue(any('plugin name is not listed' in e for e in self.errors()))
+    def test_explicit_only_skill_requires_opt_out(self):
+        (self.skill / 'SKILL.md').write_text(
+            skill_md(extra='disable-model-invocation: true\n'), encoding='utf-8')
+        self.assertError('explicit-only skill must set policy.allow_implicit_invocation: false')
+        (self.skill / 'agents' / 'openai.yaml').write_text(
+            openai_yaml(implicit='false'), encoding='utf-8')
+        self.assertEqual(self.errors(), [])
 
-    def test_marketplace_source_must_exist(self):
-        self.write_manifests(market={'name': 'sample-marketplace',
-                                     'plugins': [{'name': 'sample-plugin',
-                                                  'source': './missing'}]})
-        self.assertTrue(any('lacks plugin.json' in e for e in self.errors()))
-
-    def test_unlisted_category_fails(self):
-        (self.root / 'skills' / 'other').mkdir()
-        self.write_manifests(claude=plugin(skills=['./skills/engineering/']))
-        self.assertTrue(any('category is not a plugin.json skill root' in e
-                            for e in self.errors()))
+    def test_explicit_only_flag_must_be_boolean(self):
+        (self.skill / 'SKILL.md').write_text(
+            skill_md(extra='disable-model-invocation: "true"\n'), encoding='utf-8')
+        self.assertError('must be the unquoted boolean true or false')
 
     def test_submodules_must_stay_unchecked_out(self):
-        (self.root / '.gitmodules').write_text(
-            '[submodule "upstream"]\n\tpath = skills/upstream\n'
-            '\turl = https://example.invalid/upstream.git\n\tupdate = checkout\n',
-            encoding='utf-8')
-        self.assertTrue(any('update = none' in e for e in self.errors()))
+        self.write('.gitmodules',
+                   '[submodule "upstream"]\n\tpath = skills/upstream\n'
+                   '\turl = https://example.invalid/upstream.git\n\tupdate = none\n')
+        self.assertEqual(self.errors(), [])
+        self.write('.gitmodules',
+                   '[submodule "upstream"]\n\tpath = skills/upstream\n'
+                   '\tupdate = checkout # changed\n')
+        self.assertError('must set update = none')
 
     def test_adr_filenames_are_conventional_and_unique(self):
         adr = self.root / 'docs' / 'agents' / 'adr'
         (adr / 'misc.md').write_text('# Misc\n', encoding='utf-8')
         (adr / '0001--SAMPLE.md').write_text('# Duplicate\n', encoding='utf-8')
-        errors = self.errors()
-        self.assertTrue(any('neither numbered nor date-based' in e for e in errors))
-        self.assertTrue(any('duplicate' in e for e in errors))
+        self.assertError('neither numbered nor date-based')
+        self.assertError('duplicate of 0001--SAMPLE.md')
+
+    def test_missing_records_directory_is_reported(self):
+        import shutil
+        shutil.rmtree(self.root / 'docs')
+        self.assertError('docs/agents/adr: directory is missing')
 
     def test_repository_passes(self):
         root = Path(__file__).resolve().parents[1]

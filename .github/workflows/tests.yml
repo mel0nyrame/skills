@@ -4,29 +4,27 @@ on:
   push:
     branches: [main]
     paths:
-      - 'AGENTS.md'
-      - 'CODING_STANDARDS.md'
-      - 'GLOSSARY.md'
-      - 'README*.md'
+      - '*.md'
+      - '.gitmodules'
       - 'docs/**'
       - 'skills/**'
       - 'scripts/**'
       - 'tests/**'
       - '.claude-plugin/**'
       - '.codex-plugin/**'
+      - '.agents/plugins/**'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
-      - 'AGENTS.md'
-      - 'CODING_STANDARDS.md'
-      - 'GLOSSARY.md'
-      - 'README*.md'
+      - '*.md'
+      - '.gitmodules'
       - 'docs/**'
       - 'skills/**'
       - 'scripts/**'
       - 'tests/**'
       - '.claude-plugin/**'
       - '.codex-plugin/**'
+      - '.agents/plugins/**'
       - '.github/workflows/tests.yml'
 
 permissions:
