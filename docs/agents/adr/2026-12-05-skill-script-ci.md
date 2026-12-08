@@ -1,6 +1,6 @@
 # Limit cross-platform CI to bundled skill scripts
 
-Status: implemented
+Status: superseded
 
 ## Problem
 
@@ -8,7 +8,7 @@ A prose-only PR ran the full repository suite on two systems. In [PR #51's run](
 
 ## Decision
 
-Run bundled script regression tests on Ubuntu and Windows for changes to scripts, their tests, or the workflow. Keep both native environments and locale-dependent encoding coverage. Keep `tests/` for bundled script behavior on all platforms. This replaces the CI scope, maintenance-tool tests and forward fixtures in the [repository checks decision](0007--repository-review-checks.md). Local ADR, documentation and PR-body checks remain available.
+Run bundled script regression tests on Ubuntu and Windows for changes to scripts, their tests, or the workflow. Keep both native environments and locale-dependent encoding coverage. Keep `tests/` for bundled script behavior on all platforms. This replaces the CI scope, maintenance-tool tests and forward fixtures in the [repository checks decision](0007--repository-review-checks.md). Local ADR, documentation and PR-body checks remain available. The [2026-12-07 CI scope](2026-12-07-ci-repository-checks.md) later replaced this decision; this record keeps its problem, rationale, and alternatives.
 
 ## Alternatives
 

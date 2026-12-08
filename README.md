@@ -44,7 +44,7 @@ The four `project-*` skills form a project-engineering suite: implementation and
 | --- | --- |
 | [recap](docs/knowledge/recap.md) | Turn conversations into reusable, traceable topic knowledge. Explicit invocation only. |
 
-The package contains **ten installable skills**. `pr`, `retro`, `writing-for-agents`, and `context7-mcp` are upstream Git submodules left unchecked out by default. They are excluded from the plugin and Skills CLI skill inventory. Their guides provide exact upstream links and separate installation instructions.
+`pr`, `retro`, `writing-for-agents`, and `context7-mcp` are upstream Git submodules left unchecked out by default. They are excluded from the plugin and Skills CLI skill inventory. Their guides provide exact upstream links and separate installation instructions.
 
 ## Install
 
@@ -146,16 +146,15 @@ Human usage guides live in `docs/<category>/<skill>.md` with a matching `<skill>
 
 Keep Codex's compatibility manifest unless a replacement has been verified to discover categorized skills. See [the packaging decision](docs/agents/adr/0001--categorized-plugin-layout.md) for the discovery constraint and alternatives. Update that record when its decision or supporting facts change. Keep third-party provenance and notices with imported content. The root `LICENSE` owns the license text for original contributions; keep the copies in those skill directories synchronized so standalone installations carry the notice. The bundled Karpathy and wait-what adaptations retain their upstream licenses and source notices in their own directories.
 
-Run repository checks from the repository root:
+Follow the [repository check setup](docs/maintaining.md#checks). For packaging, run these commands from the repository root:
 
 ```sh
-python3 -B -m scripts.check_repository
 npx skills@latest add . --list
 claude plugin validate .claude-plugin/plugin.json --strict
 claude plugin validate .claude-plugin/marketplace.json --strict
 ```
 
-For packaging changes, also check actual skill discovery in an isolated Claude/Codex installation. A valid manifest alone does not establish that all ten skills load. Remote GitHub installation requires a published repository and separate verification.
+For packaging changes, also check actual skill discovery in an isolated Claude/Codex installation. A valid manifest alone does not establish that all bundled skills load. Remote GitHub installation requires a published repository and separate verification.
 
 Installation contracts: [Skills CLI](https://github.com/vercel-labs/skills), [Claude plugins](https://code.claude.com/docs/en/plugins), [Codex plugin packaging](https://developers.openai.com/plugins/build/plugins).
 

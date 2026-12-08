@@ -1,6 +1,7 @@
 """Run repository checks with the same Python encoding environment locally and in CI."""
 
 import argparse
+import importlib.util
 import os
 from pathlib import Path
 import subprocess
@@ -12,6 +13,7 @@ CHECKS = (
     ('-m', 'unittest', 'discover', '-s', 'tests', '-v'),
     ('skills/engineering/project-adr/scripts/check_adr.py', 'docs/agents/adr'),
     ('-m', 'scripts.check_docs'),
+    ('-m', 'scripts.check_structure'),
 )
 
 
@@ -33,6 +35,10 @@ def main(argv=None):
         test_args.extend(('-p', options.test_pattern))
     for name in options.test_name:
         test_args.extend(('-k', name))
+    if importlib.util.find_spec('yaml') is None:
+        print('PyYAML is missing. Install development requirements: '
+              'python3 -m pip install -r requirements-dev.txt', flush=True)
+        return 1
     env = os.environ.copy()
     # Retain locale-dependent defaults while making subprocess streams UTF-8.
     env.update(PYTHONUTF8='0', PYTHONIOENCODING='utf-8')

@@ -44,7 +44,7 @@
 | --- | --- |
 | [recap](docs/knowledge/recap.zh.md) | 将会话整理为可复用、可追溯的专题知识。仅由用户显式调用。 |
 
-项目包含 **10 个可安装 Skill**。`pr`、`retro`、`writing-for-agents` 和 `context7-mcp` 使用默认不检出的 Git 子模块，不进入插件和 Skills CLI 的 Skill 清单。对应使用指南提供精确的上游链接和单独安装方法。
+`pr`、`retro`、`writing-for-agents` 和 `context7-mcp` 使用默认不检出的 Git 子模块，不进入插件和 Skills CLI 的 Skill 清单。对应使用指南提供精确的上游链接和单独安装方法。
 
 ## 安装
 
@@ -146,16 +146,15 @@ Skill 指令使用英文。同步维护本文件与 [README.md](README.md)。每
 
 替换 Codex 兼容清单前，先验证新格式能发现分类目录中的 Skill。[打包决策](docs/agents/adr/0001--categorized-plugin-layout.md) 说明发现机制和备选方案。决策或依据变化时同步更新记录。引入第三方内容时保留来源和许可通知。根 `LICENSE` 是自有内容许可的权威文本；同步维护对应 Skill 目录中的副本，使单独安装也携带许可通知。Karpathy 和 wait-what 改编版的上游许可及来源通知由各自目录保存。
 
-在仓库根目录运行下面的检查。
+按[仓库检查指南](docs/maintaining.zh.md#检查)安装依赖并运行全量检查。验证打包时，从仓库根目录运行以下命令。
 
 ```sh
-python3 -B -m scripts.check_repository
 npx skills@latest add . --list
 claude plugin validate .claude-plugin/plugin.json --strict
 claude plugin validate .claude-plugin/marketplace.json --strict
 ```
 
-修改打包方式后，还需在隔离的 Claude/Codex 安装环境中核对实际 Skill 清单。清单格式有效不能证明 10 个 Skill 都能加载。GitHub 远程安装需要发布仓库后单独验证。
+修改打包方式后，还需在隔离的 Claude/Codex 安装环境中核对实际 Skill 清单。清单格式有效不能证明全部内置 Skill 都能加载。GitHub 远程安装需要发布仓库后单独验证。
 
 安装格式依据包括 [Skills CLI](https://github.com/vercel-labs/skills)、[Claude 插件文档](https://code.claude.com/docs/en/plugins) 和 [Codex 插件打包文档](https://developers.openai.com/plugins/build/plugins)。
 
