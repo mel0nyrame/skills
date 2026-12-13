@@ -37,8 +37,8 @@ class PiSnapshotTests(unittest.TestCase):
             {"type": "message", "id": "e", "parentId": "d", "message": {"role": "user", "content": "Later"}},
         ]
 
-    def extract(self, cutoff="d", *extra, expected="complete"):
-        data = "".join(json.dumps(row) + "\n" for row in self.rows).encode()
+    def extract(self, cutoff="d", *extra, expected="complete", tail=b""):
+        data = "".join(json.dumps(row) + "\n" for row in self.rows).encode() + tail
         self.path.write_bytes(data)
         self.output = self.root / f"out-{len(list(self.root.glob('out-*')))}"
         command = [sys.executable, "-B", str(SCRIPTS / "sessions.py"), "extract", "--host", "pi",
@@ -83,6 +83,28 @@ class PiSnapshotTests(unittest.TestCase):
         self.rows[-1]["parentId"] = "d"
         self.rows[1]["message"]["content"] = "changed ancestor"
         self.extract("e", *delta, expected="error")
+
+    def test_unterminated_tail_warns_but_cannot_supply_the_cutoff(self):
+        baseline = self.extract()
+        tail = b'{"type":"message","id":"f","parentId":"b",'
+        receipt = self.extract(tail=tail)
+        self.assertEqual(receipt["source"]["tail_bytes"], len(tail))
+        self.assertEqual(receipt["source"]["prefix_sha256"], baseline["source"]["prefix_sha256"])
+        self.assertTrue(any("unterminated" in warning for warning in receipt["warnings"]))
+        self.assertFalse(any("unterminated" in warning for warning in baseline["warnings"]))
+        self.extract("f", tail=tail, expected="error")
+
+    def test_pi_rejects_foreign_locators_and_invalid_delta_ordinals(self):
+        for option in ("--db", "--home"):
+            with self.subTest(option=option):
+                receipt = self.extract("d", option, "other", expected="error")
+                self.assertIn(option, receipt["errors"][0])
+                self.assertIn("--input", receipt["errors"][0])
+        for value in ("-2", "-1", "0", "4"):
+            with self.subTest(after=value):
+                receipt = self.extract("d", "--after", value, expected="error")
+                self.assertIn("lineage ordinal", receipt["errors"][0])
+                self.assertIn("1..3", receipt["errors"][0])
 
     def test_identity_cutoff_and_lineage_errors(self):
         self.extract(None, expected="error")

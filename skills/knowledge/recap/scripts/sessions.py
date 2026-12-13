@@ -530,14 +530,16 @@ def normalize_pi(entry, ordinal, receipt, include_tools):
 
 
 def extract_pi(args, receipt: dict[str, Any], writer: ChunkWriter):
+    if args.db is not None or args.home is not None:
+        raise SessionError("Pi does not accept --db or --home; use --input with the exact session JSONL file")
     if not args.input or not args.through_entry or args.through is not None:
         raise SessionError("Pi requires --input and --through-entry instead of --through")
     snapshot = JsonlSnapshot(Path(args.input).expanduser(), object_pairs_hook=unique_pi_fields)
     lineage = pi_lineage(snapshot, args.session_id, args.through_entry)
     original_hash = snapshot.sha256
+    if args.after is not None and not 1 <= args.after <= len(lineage):
+        raise SessionError(f"Pi --after must be a lineage ordinal in 1..{len(lineage)}; omit it for a full capture")
     after = args.after or 0
-    if after < 0 or after > len(lineage):
-        raise SessionError("Pi --after must be within the selected lineage")
     digest = hashlib.sha256()
     prior_hash = previous = after_entry = None
     ordinal = 0
@@ -565,6 +567,9 @@ def extract_pi(args, receipt: dict[str, Any], writer: ChunkWriter):
     receipt["range"] = {"unit": "pi.lineage.ordinal", "after": after, "through": ordinal}
     receipt["branch"] = {"leaf_id": previous, "after_entry_id": after_entry}
     read_prior(args, "pi", ordinal, prior_hash, receipt)
+    if snapshot.tail_bytes:
+        receipt["warnings"].append(
+            f"Excluded {snapshot.tail_bytes} bytes from an unterminated Pi JSONL row after the fixed cutoff")
     receipt["warnings"].append("Only the selected Pi lineage through the fixed entry was inspected for coverage")
 
 
@@ -731,7 +736,7 @@ def extract_export(args, receipt: dict[str, Any], writer: ChunkWriter):
 def extract(args) -> dict[str, Any]:
     if not args.session_id.strip() or args.chunk_chars < 100:
         raise SessionError("Use a nonempty exact session ID and --chunk-chars >= 100")
-    if args.after is not None and args.after < -1:
+    if args.host != "pi" and args.after is not None and args.after < -1:
         raise SessionError("--after must be >= -1")
     if args.through is not None and args.through < 0:
         raise SessionError("--through must be >= 0")

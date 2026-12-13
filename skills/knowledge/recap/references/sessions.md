@@ -64,11 +64,11 @@ python3 "$SKILL_DIR/scripts/sessions.py" extract \
   --through-entry "$CUTOFF_ENTRY_ID" --output "$NEW_TEMP_DIR"
 ```
 
-The adapter checks the v3 header and follows `parentId` from the inclusive cutoff to the root. Only newline-terminated JSONL rows are stable. It reads the file twice to verify the frozen snapshot. It does not open parent or worker files. Use `entry:<id>` for citations. The one-based ordinal counts every selected entry, including skipped metadata, not file lines or visible turns.
+The adapter checks the v3 header and follows `parentId` from the inclusive cutoff to the root. Use `--input`, not `--home` or `--db`. Only newline-terminated JSONL rows are stable. An unterminated final row cannot supply the cutoff. If the selected lineage is complete, the adapter excludes that row and reports its byte count in `source.tail_bytes` and a warning. It reads the file twice to verify the frozen snapshot. It does not open parent or worker files. Use `entry:<id>` for citations. The one-based ordinal counts every selected entry, including skipped metadata, not file lines or visible turns.
 
 Only user and assistant text counts as conversation. Check `skipped_noise` for structured worker notices, thinking, tool calls, omitted tool outputs and branch summaries. Use `--include-tools` for returned text as evidence, not tool arguments. Compaction markers do not replace original messages. Unread attachments, unsupported messages or content, and unfinished responses block complete coverage.
 
-For a delta, pass the previous complete receipt with `--prior-receipt` and its integer `range.through` as `--after`. Keep using `--through-entry` for the new endpoint, never numeric `--through`. The old entry must be at that ordinal on the new lineage. The prefix hash covers the canonical header and selected ancestor entries, not interleaved siblings. On divergence or changed history, resurvey the branch without delta flags. For unsupported formats use the declared export below.
+For a delta, pass the previous complete receipt with `--prior-receipt` and its one-based `range.through` as `--after`. For a full capture, omit both flags rather than passing `0` or `-1`. Keep using `--through-entry` for the new endpoint, never numeric `--through`. The old entry must be at that ordinal on the new lineage. The prefix hash covers the canonical header and selected ancestor entries, not interleaved siblings. On divergence or changed history, resurvey the branch without delta flags. For unsupported formats use the declared export below.
 
 ### Other hosts
 
