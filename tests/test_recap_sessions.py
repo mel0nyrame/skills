@@ -17,6 +17,135 @@ import sessions
 import workflow
 
 
+class PiSnapshotTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.path = self.root / "selected session.jsonl"
+        self.rows = [
+            {"type": "session", "version": 3, "id": "selected"},
+            {"type": "message", "id": "a", "parentId": None,
+             "message": {"role": "user", "content": "Quote: subagent-notify"}},
+            {"type": "message", "id": "b", "parentId": "a",
+             "message": {"role": "assistant", "content": "other branch"}},
+            {"type": "custom_message", "id": "c", "parentId": "a", "customType": "subagent-notify",
+             "content": "worker result", "display": True, "details": {"sessionFile": "worker.jsonl"}},
+            {"type": "message", "id": "d", "parentId": "c",
+             "message": {"role": "assistant", "stopReason": "stop", "content": [
+                 {"type": "thinking", "thinking": "private"}, {"type": "text", "text": "Answer"}]}},
+            {"type": "message", "id": "e", "parentId": "d", "message": {"role": "user", "content": "Later"}},
+        ]
+
+    def extract(self, cutoff="d", *extra, expected="complete", tail=b""):
+        data = "".join(json.dumps(row) + "\n" for row in self.rows).encode() + tail
+        self.path.write_bytes(data)
+        self.output = self.root / f"out-{len(list(self.root.glob('out-*')))}"
+        command = [sys.executable, "-B", str(SCRIPTS / "sessions.py"), "extract", "--host", "pi",
+                   "--input", str(self.path), "--session-id", "selected", "--output", str(self.output)]
+        if cutoff is not None:
+            command.extend(["--through-entry", cutoff])
+        result = subprocess.run([*command, *extra], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2 if expected == "error" else 0, result.stdout + result.stderr)
+        self.assertEqual(self.path.read_bytes(), data)
+        receipt = json.loads((self.output / "receipt.json").read_text(encoding="utf-8"))
+        self.assertEqual(receipt["status"], expected, receipt)
+        if expected != "complete":
+            with self.assertRaises(workflow.KnowledgeError):
+                workflow.validate_cursor(receipt)
+        return receipt
+
+    def records(self):
+        return [json.loads(row) for row in (self.output / "records.jsonl").read_text(encoding="utf-8").splitlines()]
+
+    def test_fixed_branch_and_structured_worker_notice(self):
+        receipt = self.extract()
+        self.assertEqual(receipt["source"]["cutoff_entry_id"], "d")
+        self.assertEqual(receipt["skipped_noise"]["worker_notification"], 1)
+        self.assertEqual(receipt["visible_messages"], 2)
+        self.assertEqual([(r["ordinal"], r["locator"], r["text"]) for r in self.records()],
+                         [(1, "entry:a", "Quote: subagent-notify"), (3, "entry:d", "Answer")])
+        self.assertIn("entry:d", sessions.show_chunk(self.output / receipt["chunks"][0], 3))
+        receipt["represented_by"] = {"topics": ["topics/pi.md"], "sources": ["sources/pi.md"]}
+        workflow.validate_cursor(workflow.publication_cursor(receipt))
+
+    def test_delta_requires_unchanged_ancestry_not_file_prefix(self):
+        prior = self.extract()
+        checkpoint = self.root / "published.json"
+        checkpoint.write_text(json.dumps(workflow.publication_cursor(prior)), encoding="utf-8")
+        delta = ["--after", "3", "--prior-receipt", str(checkpoint)]
+        self.rows[2]["message"]["content"] = "edited sibling"
+        receipt = self.extract("e", *delta)
+        self.assertTrue(receipt["incremental"]["verified_prefix"])
+        self.assertEqual([r["text"] for r in self.records()], ["Later"])
+        self.rows[-1]["parentId"] = "b"
+        self.extract("e", *delta, expected="error")
+        self.rows[-1]["parentId"] = "d"
+        self.rows[1]["message"]["content"] = "changed ancestor"
+        self.extract("e", *delta, expected="error")
+
+    def test_unterminated_tail_warns_but_cannot_supply_the_cutoff(self):
+        baseline = self.extract()
+        tail = b'{"type":"message","id":"f","parentId":"b",'
+        receipt = self.extract(tail=tail)
+        self.assertEqual(receipt["source"]["tail_bytes"], len(tail))
+        self.assertEqual(receipt["source"]["prefix_sha256"], baseline["source"]["prefix_sha256"])
+        self.assertTrue(any("unterminated" in warning for warning in receipt["warnings"]))
+        self.assertFalse(any("unterminated" in warning for warning in baseline["warnings"]))
+        self.extract("f", tail=tail, expected="error")
+
+    def test_pi_rejects_foreign_locators_and_invalid_delta_ordinals(self):
+        for option in ("--db", "--home"):
+            with self.subTest(option=option):
+                receipt = self.extract("d", option, "other", expected="error")
+                self.assertIn(option, receipt["errors"][0])
+                self.assertIn("--input", receipt["errors"][0])
+        for value in ("-2", "-1", "0", "4"):
+            with self.subTest(after=value):
+                receipt = self.extract("d", "--after", value, expected="error")
+                self.assertIn("lineage ordinal", receipt["errors"][0])
+                self.assertIn("1..3", receipt["errors"][0])
+
+    def test_identity_cutoff_and_lineage_errors(self):
+        self.extract(None, expected="error")
+        self.extract("unknown", expected="error")
+        self.extract("d", "--through", "3", expected="error")
+        for index, field, value in [(0, "id", "worker"), (0, "version", 2), (2, "id", "d"),
+                                    (3, "parentId", "missing"), (3, "parentId", "d")]:
+            with self.subTest(field=field, value=value):
+                old = self.rows[index][field]
+                self.rows[index][field] = value
+                self.extract(expected="error")
+                self.rows[index][field] = old
+
+    def test_tools_and_compaction_are_not_visible_turns(self):
+        self.rows.extend([
+            {"id": "f", "parentId": "e", "type": "message", "message": {"role": "assistant",
+             "content": [{"type": "toolCall", "arguments": {"input": "secret"}}]}},
+            {"id": "g", "parentId": "f", "type": "message", "message": {"role": "toolResult",
+             "content": [{"type": "text", "text": "returned"}]}},
+            {"id": "h", "parentId": "g", "type": "compaction", "summary": "not original text"},
+        ])
+        receipt = self.extract("h")
+        self.assertEqual(receipt["compaction"]["markers"], [7])
+        self.assertEqual(receipt["skipped_noise"]["tool_output"], 1)
+        self.assertEqual(len(self.records()), 3)
+        receipt = self.extract("h", "--include-tools")
+        self.assertEqual(receipt["visible_messages"], 3)
+        self.assertEqual([(r["role"], r["text"]) for r in self.records()[3:]], [("evidence", "returned")])
+
+    def test_unsupported_or_unread_material_blocks_a_cursor(self):
+        self.rows[-1]["message"]["content"] = [{"type": "image", "data": "omitted"}]
+        receipt = self.extract("e", expected="partial")
+        self.assertEqual(receipt["unread_attachments"], [{"locator": "entry:e", "count": 1}])
+        self.rows[-1]["message"]["content"] = [{"type": "future"}]
+        self.extract("e", expected="partial")
+        self.rows[-1]["type"] = "future"
+        self.extract("e", expected="partial")
+        self.rows[4]["message"]["stopReason"] = "pending"
+        self.extract(expected="partial")
+
+
 class OpenCodeSnapshotTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

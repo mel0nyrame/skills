@@ -73,8 +73,16 @@ def locate_codex(session_id: str, home: Path, database: Path | None) -> Path:
     return result
 
 
+def unique_pi_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Ambiguous Pi JSON object")
+    return obj
+
+
 class JsonlSnapshot:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, object_pairs_hook=None):
+        self.object_pairs_hook = object_pairs_hook
         self.path = path.resolve()
         if not self.path.is_file():
             raise SessionError("Input file does not exist")
@@ -110,7 +118,7 @@ class JsonlSnapshot:
                 if ordinal in remember_prefixes:
                     self.prefixes[ordinal] = digest.hexdigest()
                 try:
-                    item = json.loads(raw)
+                    item = json.loads(raw, object_pairs_hook=self.object_pairs_hook)
                     if not isinstance(item, dict):
                         raise ValueError("record is not an object")
                 except (ValueError, UnicodeDecodeError):
@@ -364,10 +372,15 @@ def read_prior(args, host: str, cutoff: int, prefix: str | None, receipt: dict[s
         prior = json.loads(Path(args.prior_receipt).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise SessionError("Cannot read prior coverage receipt") from exc
+    if not isinstance(prior, dict) or not isinstance(prior.get("source"), dict) or not isinstance(prior.get("range"), dict):
+        raise SessionError("Invalid prior coverage receipt")
     if prior.get("host") != host or prior.get("session_id") != args.session_id:
         raise SessionError("Prior receipt belongs to a different host or session")
     if prior.get("range", {}).get("through") != args.after or args.after > cutoff:
         raise SessionError("Prior cutoff does not match --after or the source was truncated")
+    if host == "pi" and (prior["range"].get("unit") != "pi.lineage.ordinal"
+                         or prior["source"].get("cutoff_entry_id") != receipt["branch"]["after_entry_id"]):
+        raise SessionError("Prior Pi cutoff is not the selected ancestor; re-read the branch")
     expected = prior.get("source", {}).get("prefix_sha256")
     if not prefix or prefix != expected:
         raise SessionError("Earlier source records changed; re-read the affected range instead of appending")
@@ -427,6 +440,137 @@ def extract_codex(args, receipt: dict[str, Any], writer: ChunkWriter):
     if snapshot.sha256 != first_hash or snapshot.cutoff_bytes != stable_bytes:
         receipt["errors"].append("Source prefix changed between inventory and extraction")
     receipt["source"]["prefix_sha256"] = snapshot.prefixes.get(cutoff)
+
+
+def pi_lineage(snapshot: JsonlSnapshot, session_id: str, cutoff: str) -> set[str]:
+    # Index links only: unrelated branches can contain large tool results and images.
+    parents = {}
+    for line, entry in snapshot.rows():
+        key = entry.get("id")
+        if line == 1:
+            if entry.get("type") != "session" or entry.get("version") != 3 or key != session_id:
+                raise SessionError("Expected a matching Pi v3 session header")
+            continue
+        if entry.get("type") == "session" or not isinstance(key, str) or not key.strip() or key in parents:
+            raise SessionError(f"Unexpected header, missing or duplicate Pi entry ID at line {line}")
+        parent = entry.get("parentId")
+        if "parentId" not in entry or (parent is not None and not isinstance(parent, str)):
+            raise SessionError(f"Invalid Pi parentId at line {line}")
+        parents[key] = parent
+    if snapshot.errors or cutoff not in parents:
+        raise SessionError("Unreadable Pi snapshot or cutoff not found in complete JSONL rows")
+    lineage = set()
+    key = cutoff
+    while key is not None:
+        if key in lineage or key not in parents:
+            raise SessionError("Cyclic or broken Pi lineage")
+        lineage.add(key)
+        key = parents[key]
+    return lineage
+
+
+def normalize_pi(entry, ordinal, receipt, include_tools):
+    kind, key = entry.get("type"), entry["id"]
+    locator = "entry:" + key
+    skipped = receipt["skipped_noise"]
+    if kind == "compaction":
+        receipt["compaction"]["markers"].append(ordinal)
+        return
+    if kind in ("model_change", "thinking_level_change", "session_info", "usage", "label",
+                "custom", "branch_summary"):
+        skipped[kind] += 1
+        return
+    message = entry if kind == "custom_message" else entry.get("message")
+    if kind not in ("message", "custom_message") or not isinstance(message, dict):
+        receipt["missing"].append("Unsupported Pi entry at " + locator)
+        return
+    role = "custom" if kind == "custom_message" else message.get("role")
+    if role == "system":
+        skipped["system"] += 1
+        return
+    if role == "custom" and message.get("customType") in ("subagent-notify", "subagent-incremental-child-notify"):
+        skipped["worker_notification"] += 1
+        return
+    if role not in ("user", "assistant", "toolResult"):
+        receipt["missing"].append("Unsupported Pi message at " + locator)
+        return
+    if role == "assistant" and message.get("stopReason") not in (None, "stop", "toolUse", "length"):
+        receipt["missing"].append("Unfinished or unsupported Pi response at " + locator)
+    content = message.get("content")
+    if not content:
+        receipt["missing"].append("Missing Pi message content at " + locator)
+        return
+    if isinstance(content, list):
+        parts = []
+        for part in content:
+            if not isinstance(part, dict) or not isinstance(part.get("type"), str):
+                receipt["missing"].append("Malformed Pi content at " + locator)
+            elif role == "assistant" and part["type"] in ("toolCall", "thinking", "redacted_thinking"):
+                skipped[part["type"]] += 1
+            elif part["type"] in ("text", "image", "audio", "file", "video"):
+                parts.append(part)
+            else:
+                receipt["missing"].append("Unsupported Pi content at " + locator)
+        content = parts
+    text, attachments, unknown = text_content(content)
+    if attachments:
+        receipt["unread_attachments"].append({"locator": locator, "count": attachments})
+    if unknown:
+        receipt["missing"].append("Unsupported Pi content at " + locator)
+    if role == "toolResult":
+        if not include_tools:
+            skipped["tool_output"] += 1
+            return
+        role = "evidence"
+    elif text:
+        receipt["visible_messages"] += 1
+    if text:
+        return {"ordinal": ordinal, "role": role, "text": text, "locator": locator,
+                "message_id": key, "timestamp": entry.get("timestamp")}
+
+
+def extract_pi(args, receipt: dict[str, Any], writer: ChunkWriter):
+    if args.db is not None or args.home is not None:
+        raise SessionError("Pi does not accept --db or --home; use --input with the exact session JSONL file")
+    if not args.input or not args.through_entry or args.through is not None:
+        raise SessionError("Pi requires --input and --through-entry instead of --through")
+    snapshot = JsonlSnapshot(Path(args.input).expanduser(), object_pairs_hook=unique_pi_fields)
+    lineage = pi_lineage(snapshot, args.session_id, args.through_entry)
+    original_hash = snapshot.sha256
+    if args.after is not None and not 1 <= args.after <= len(lineage):
+        raise SessionError(f"Pi --after must be a lineage ordinal in 1..{len(lineage)}; omit it for a full capture")
+    after = args.after or 0
+    digest = hashlib.sha256()
+    prior_hash = previous = after_entry = None
+    ordinal = 0
+    for line, entry in snapshot.rows():
+        if line != 1 and entry.get("id") not in lineage:
+            continue
+        digest.update((dump(entry) + "\n").encode("utf-8"))
+        if line == 1:
+            continue
+        if entry.get("parentId") != previous:
+            raise SessionError("Pi lineage is not in parent-first order")
+        previous = entry["id"]
+        ordinal += 1
+        if ordinal == after:
+            after_entry = previous
+            prior_hash = digest.hexdigest()
+        if ordinal > after:
+            record = normalize_pi(entry, ordinal, receipt, args.include_tools)
+            if record:
+                writer.add(record)
+    if snapshot.errors or snapshot.sha256 != original_hash or previous != args.through_entry:
+        raise SessionError("Pi snapshot changed during extraction")
+    receipt["source"] = {"kind": "pi_v3", "locator": str(snapshot.path), "cutoff_entry_id": previous,
+                         "prefix_sha256": digest.hexdigest(), "tail_bytes": snapshot.tail_bytes}
+    receipt["range"] = {"unit": "pi.lineage.ordinal", "after": after, "through": ordinal}
+    receipt["branch"] = {"leaf_id": previous, "after_entry_id": after_entry}
+    read_prior(args, "pi", ordinal, prior_hash, receipt)
+    if snapshot.tail_bytes:
+        receipt["warnings"].append(
+            f"Excluded {snapshot.tail_bytes} bytes from an unterminated Pi JSONL row after the fixed cutoff")
+    receipt["warnings"].append("Only the selected Pi lineage through the fixed entry was inspected for coverage")
 
 
 def extract_opencode(args, receipt: dict[str, Any], writer: ChunkWriter):
@@ -592,7 +736,7 @@ def extract_export(args, receipt: dict[str, Any], writer: ChunkWriter):
 def extract(args) -> dict[str, Any]:
     if not args.session_id.strip() or args.chunk_chars < 100:
         raise SessionError("Use a nonempty exact session ID and --chunk-chars >= 100")
-    if args.after is not None and args.after < -1:
+    if args.host != "pi" and args.after is not None and args.after < -1:
         raise SessionError("--after must be >= -1")
     if args.through is not None and args.through < 0:
         raise SessionError("--through must be >= 0")
@@ -616,7 +760,7 @@ def extract(args) -> dict[str, Any]:
     receipt = base_receipt(args.host, args.session_id)
     writer = ChunkWriter(output, args.chunk_chars, receipt)
     try:
-        {"codex": extract_codex, "opencode": extract_opencode, "export": extract_export}[args.host](args, receipt, writer)
+        {"codex": extract_codex, "opencode": extract_opencode, "pi": extract_pi, "export": extract_export}[args.host](args, receipt, writer)
         if receipt["compaction"]["markers"] and receipt["visible_messages"] == 0:
             receipt["missing"].append("Compaction is present without original visible messages in the selected range")
         if receipt["compaction"]["summary_placeholders"]:
@@ -671,14 +815,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     command = sub.add_parser("extract", help="Read an exact source snapshot into a new temporary directory")
-    command.add_argument("--host", required=True, choices=("codex", "opencode", "export"))
+    command.add_argument("--host", required=True, choices=("codex", "opencode", "pi", "export"))
     command.add_argument("--session-id", required=True, help="Explicit target user session; never inferred from this process")
     command.add_argument("--output", required=True, help="New temporary directory outside the knowledge root or strictly below its .state/tmp/")
-    command.add_argument("--input", help="Exact Codex rollout JSONL, OpenCode DB, or declared JSON export")
+    command.add_argument("--input", help="Exact Pi session JSONL, Codex rollout JSONL, OpenCode DB, or declared JSON export")
     command.add_argument("--db", help="Exact Codex index or OpenCode source database")
     command.add_argument("--home", help="Codex data directory or OpenCode data directory containing opencode.db")
-    command.add_argument("--after", type=int, help="Exclusive prior line/sequence cutoff, with --prior-receipt for a verified delta")
+    command.add_argument("--after", type=int, help="Exclusive prior line/sequence or Pi lineage ordinal, with --prior-receipt for a verified delta")
     command.add_argument("--through", type=int, help="Inclusive fixed source line/sequence cutoff")
+    command.add_argument("--through-entry", help="Pi only: inclusive entry ID on the selected branch")
     command.add_argument("--chunk-chars", type=int, default=24000, help="Maximum text characters per chunk, default 24000; JSON framing is additional")
     command.add_argument("--prior-receipt", help="Previous receipt used to verify unchanged prefix before a delta")
     command.add_argument("--include-tools", action="store_true", help="Include original tool-output evidence; examine it only when relevant")
@@ -691,6 +836,8 @@ def main() -> int:
         if args.command == "show":
             print(show_chunk(Path(args.chunk).expanduser(), args.ordinal), end="")
             return 0
+        if args.through_entry is not None and args.host != "pi":
+            raise SessionError("--through-entry is only valid for Pi")
         receipt = extract(args)
     except (SessionError, OSError, UnicodeError) as exc:
         print(dump({"status": "error", "error": str(exc)}), file=sys.stderr)

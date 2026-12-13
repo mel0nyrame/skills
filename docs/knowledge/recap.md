@@ -34,6 +34,8 @@ This uses the collection's Codex plugin. Use `$recap` standalone or `/skills:rec
 
 ## Follow capture into publication
 
+For [Pi v3 extraction](../../skills/knowledge/recap/references/sessions.md#pi-extraction), select the exact session file, session ID and cutoff entry ID. Recap follows only that branch. The numeric position in the receipt counts branch entries, not file lines. If the old cutoff is no longer an ancestor, read the selected branch again.
+
 OpenCode receipts report `range_rows` for `after < seq <= cutoff`, `session_rows` for the whole session, and `excluded_rows` for the difference. Mutually exclusive `row_counts` reconcile the range; legacy `persisted_rows` remains the session total.
 
 The assistant establishes the selected conversation, branch, and inspected coverage, then searches related topics. Existing explanations should absorb appropriate findings instead of producing similar copies for every chat. Guesses, executed checks, and user corrections need distinct treatment.

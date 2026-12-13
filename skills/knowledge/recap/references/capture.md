@@ -6,7 +6,7 @@ Use this route for an explicit capture request or a bare invocation. Write knowl
 
 Prepare the library first. A new empty root follows [first-capture setup](checklist.md#first-capture); an existing populated root follows the reviewed [migration](operations.md#migrate-an-existing-library), preserving existing prose, dates and sources. Capture is the only route that creates or migrates a library. If Python or Git is unavailable, retain a draft rather than bypassing the publisher.
 
-Pin the host, conversation, branch and cutoff using [source selection](sessions.md#choose-a-bounded-source). For local recovery, follow [helper extraction](sessions.md#helper-extraction); for OpenCode identity or cutoff coordinates, read [host notes](sessions.md#host-notes); for repeated capture, check [continuity](sessions.md#completeness-and-incrementality). Give long sources to a worker in ordered chunks, or inspect the chunks sequentially.
+Pin the host, conversation, branch and cutoff using [source selection](sessions.md#choose-a-bounded-source). For local recovery, follow [helper extraction](sessions.md#helper-extraction); for Pi or OpenCode identity and cutoff coordinates, read [host notes](sessions.md#host-notes); for repeated capture, check [continuity](sessions.md#completeness-and-incrementality). Give long sources to a worker in ordered chunks, or inspect the chunks sequentially.
 
 Complete when every significant theme/correction and every source interval is accounted for, including gaps, unread attachments and evidence needed for tool-dependent claims. Unaccepted partial sources support drafts, not formal updates or successful-capture cursors.
 
