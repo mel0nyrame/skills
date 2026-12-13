@@ -33,6 +33,8 @@ $skills:recap
 
 ## 保存过程中会发生什么
 
+[提取 Pi v3 会话](../../skills/knowledge/recap/references/sessions.md#pi-extraction)时，指定确切的会话文件、会话 ID 和截止节点 ID。Recap 只读取所选分支的对话。回执中的数字序号按分支节点计数，不是文件行号。如果旧截止节点不再是新截止节点的祖先，重新读取所选分支。
+
 OpenCode 回执用 `range_rows` 表示 `after < seq <= cutoff` 内的行数，用 `session_rows` 表示整个会话的行数，用 `excluded_rows` 表示两者之差。互斥的 `row_counts` 分类用于核对范围行数。旧字段 `persisted_rows` 仍表示整个会话的行数。
 
 助手先确认选中的会话、分支和读取范围，查找已有相关主题。已有主题能够容纳新发现时，就在原有解释上更新，避免为每次聊天生成一份近似副本。会话中的推测、已执行测试和用户纠正应当分开处理。

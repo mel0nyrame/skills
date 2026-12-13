@@ -16,7 +16,7 @@ python3 "$SKILL_DIR/scripts/sessions.py" extract \
   --input "$EXACT_ROLLOUT" --output "$NEW_TEMP_DIR"
 ```
 
-`--host opencode` uses a read-only supported session store; provide the exact database if necessary. `--host export` accepts the declared interchange format. Use `--after`, `--through`, and `--prior-receipt` only when source continuity is established. Read help rather than guessing flags or creating a host database.
+`--host pi` requires the exact v3 file and a fixed entry ID; see [Pi extraction](#pi-extraction). `--host opencode` uses a read-only supported session store; provide the exact database if necessary. `--host export` accepts the declared interchange format. Use `--after`, `--through`, and `--prior-receipt` only when source continuity is established. Read help rather than guessing flags or creating a host database.
 
 Output is `records.jsonl`, ordered `chunk-*.jsonl` files, and `receipt.json` in a **new temporary directory**, normally this operation's `.state/tmp/` child. Pass `--knowledge-root` as well when overriding the knowledge root. Follow [chunk reading](#read-extracted-chunks) before authoring coverage. Tool outputs are excluded by default. Use `--include-tools` for claims that need execution results, rendered content or generated artifacts, then inspect the relevant evidence and retain a sanitized minimum. This flag reads supported returned content, not tool input arguments or external files. A render tool may return only a title or success note while its HTML remains in an input or artifact. If a topic relies on that material, inspect the exact host record or authorized artifact separately and record its locator and coverage limits. Omitted or unread tool material cannot support a tool-success or artifact-content claim.
 
@@ -53,6 +53,24 @@ Discover tools actually exposed by the host. Installation does not prove this co
 For example, billion-context can default to one-level `decompress`; full recovery can recurse, while missing original cache can leave only a summary. `search_context` need not enumerate all original messages. File recovery can still update statistics and host records. Match the live schema; use host originals if the tool cannot prove coverage. No compressor is required.
 
 ## Host notes
+
+### Pi extraction
+
+For the current Pi conversation, obtain the main session file, session ID and selected entry ID from trusted host metadata before capture starts. If any are unavailable, request the exact selection or a declared export. Never use the newest file, a worker's own session, or a path embedded in a notification.
+
+```sh
+python3 "$SKILL_DIR/scripts/sessions.py" extract \
+  --host pi --input "$PI_SESSION_FILE" --session-id "$TARGET_SESSION_ID" \
+  --through-entry "$CUTOFF_ENTRY_ID" --output "$NEW_TEMP_DIR"
+```
+
+The adapter checks the v3 header and follows `parentId` from the inclusive cutoff to the root. Only newline-terminated JSONL rows are stable. It reads the file twice to verify the frozen snapshot. It does not open parent or worker files. Use `entry:<id>` for citations. The one-based ordinal counts every selected entry, including skipped metadata, not file lines or visible turns.
+
+Only user and assistant text counts as conversation. Check `skipped_noise` for structured worker notices, thinking, tool calls, omitted tool outputs and branch summaries. Use `--include-tools` for returned text as evidence, not tool arguments. Compaction markers do not replace original messages. Unread attachments, unsupported messages or content, and unfinished responses block complete coverage.
+
+For a delta, pass the previous complete receipt with `--prior-receipt` and its integer `range.through` as `--after`. Keep using `--through-entry` for the new endpoint, never numeric `--through`. The old entry must be at that ordinal on the new lineage. The prefix hash covers the canonical header and selected ancestor entries, not interleaved siblings. On divergence or changed history, resurvey the branch without delta flags. For unsupported formats use the declared export below.
+
+### Other hosts
 
 Codex can have a session index, history projections, and original rollout JSONL. Some history interfaces default to summarized items. The local adapter resolves the exact supplied thread, not the interactive prompt history alone.
 
