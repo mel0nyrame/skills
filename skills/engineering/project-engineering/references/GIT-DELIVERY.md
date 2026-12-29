@@ -4,7 +4,7 @@
 
 Read applicable repository and subtree instructions, contribution guides, and Git rules. Inspect branch status, staged changes, unstaged changes, and untracked files. Identify the task's changes and preserve unrelated work. Ask if you cannot establish which changes belong to the task.
 
-Reuse evidence that still covers the changes under review or delivery. Run focused checks when evidence is missing or no longer applies. Review technical prose against current project facts and decisions against their rationale and implementation. For review-only requests, report findings and relevant validation.
+Reuse evidence that still covers the changes under review or delivery. Run focused checks when evidence is missing or no longer applies. Review technical prose against current project facts and decisions against their rationale and implementation. For review-only requests, report findings and relevant validation without editing or staging files. When validation or a hook prevents delivery, keep a recoverable state and report the completed actions, sanitized error, and smallest safe repair.
 
 ## Commit
 
@@ -21,7 +21,7 @@ Group changes into independently revertible commits and keep dependent tests, lo
 
 ## Push
 
-For an authorized push, verify the remote, target branch, upstream, and outgoing commits. Set the intended upstream on a first push. Keep hooks enabled. Force pushes, history rewrites, and remote ref deletion each require authorization for the specific target and scope. If delivery fails, retain a recoverable state and report the completed actions and remaining step.
+For an authorized push, follow project pre-push rules and verify the remote, target branch, upstream, and outgoing commits. Set the intended upstream on a first push. Keep hooks enabled. Force pushes, history rewrites, and remote ref deletion each require authorization for the specific target and scope. After pushing, verify that the authorized commits reached the expected remote branch. Apply the same recovery and reporting rules if delivery fails.
 
 ## Publish or update a PR/MR
 
