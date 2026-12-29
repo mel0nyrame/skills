@@ -59,7 +59,7 @@ Once code and prose are ready, `project-engineering` can review them before you 
 
 Firecrawl and TinyFish need their corresponding MCP connections. MCP is the tool connection used by an agent; installed instructions cannot replace it. Reading results can stay in chat. CSV or JSON delivery needs an explicit path and local writing capability.
 
-Context7, PR, retro, and writing-for-agents come from external projects and require separate installation, described in their guides. This collection contains ten bundled skills. Its four submodules are upstream references using `update = none`, normally leaving complete upstream contents unchecked out. GitHub opens a pinned repository root when a submodule is clicked; the guides retain direct skill-directory links.
+Context7, PR, retro, and writing-for-agents come from external projects and require separate installation, described in their guides. The four submodules are upstream references using `update = none`, normally leaving complete upstream contents unchecked out. GitHub opens a pinned repository root when a submodule is clicked; the guides retain direct skill-directory links.
 
 `recap` works with a separate knowledge library. Initialization, candidate inspection, and publication can create Git commits. After a verified capture, [GitHub sync](knowledge/recap.md#synchronize-to-private-github) pushes the full formal branch history when a private repository is configured; with no remote, recap asks once before creating one. Request local-only capture to skip transfer, or an uncommitted draft if you want to inspect content first. Queries can update caches or lock files, so strict read-only tasks need an access-method check.
 

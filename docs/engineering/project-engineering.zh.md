@@ -63,9 +63,9 @@ $skills:project-engineering
 
 ## 项目启动与 Git 交付
 
-新项目启动或你要求建立项目约定时，助手先查现有规则，拟一条简短的 Git 约定，经你确认后写入 `AGENTS.md`。默认建议用工作分支。如果已有贡献指南负责这条规则，直接链接原文。详见[项目启动参考](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md)。
+新项目启动或你要求建立项目约定时，助手先查现有规则，为缺项拟一条简短的 Git 约定，经你确认后写入 `AGENTS.md`。默认建议用工作分支。如果已有贡献指南负责这条规则，直接链接原文。详见[项目启动参考](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md)。
 
-也可以在已有项目里单独用这个 Skill 审查或提交。例如，仓库没有 `AGENTS.md`，近期提交一直用英文，当前在工作分支上：
+也可以在已有项目里单独用这个 Skill 审查或提交。例如，仓库没有 `AGENTS.md`，近期提交一直用格式一致的英文标题，当前在工作分支上：
 
 ```text
 $skills:project-engineering

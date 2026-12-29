@@ -63,9 +63,9 @@ A read-only investigation leaves files unchanged and reports findings in chat. U
 
 ## Project startup and Git delivery
 
-For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short Git convention for approval before writing it to `AGENTS.md`. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
+For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short proposal for missing Git conventions before writing the approved rule to `AGENTS.md`. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
 
-You can also use this skill for a review or a local commit in an existing project. For example, in a repository with no `AGENTS.md`, consistent English commit history, and a current work branch:
+You can also use this skill for a review or a local commit in an existing project. For example, in a repository with no `AGENTS.md`, a consistent history of structured English commit titles, and a current work branch:
 
 ```text
 $skills:project-engineering

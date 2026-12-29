@@ -7,7 +7,7 @@ description: Use when investigating or implementing project changes, maintaining
 
 For a new project or an explicit request to establish project conventions, follow [project startup](references/PROJECT-STARTUP.md).
 
-For a standalone Git review, commit, push, or PR/MR request, start with [Git delivery](references/GIT-DELIVERY.md). Commit, push, PR/MR publication, comments, and tracker updates each require explicit authorization.
+For a standalone Git review, commit, push, or PR/MR request, follow [Git delivery](references/GIT-DELIVERY.md) and report the result. Commit, push, PR/MR publication, comments, and tracker updates each require explicit authorization.
 
 ## 1. Establish the change context
 
