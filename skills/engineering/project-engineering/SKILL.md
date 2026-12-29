@@ -1,9 +1,13 @@
 ---
 name: project-engineering
-description: Use when investigating or implementing project changes, or maintaining engineering knowledge.
+description: Use when investigating or implementing project changes, maintaining engineering knowledge, setting up project conventions, reviewing Git changes, committing, pushing, or delivering PR/MR updates.
 ---
 
 # Project Engineering
+
+For a new project or an explicit request to establish project conventions, follow [project startup](references/PROJECT-STARTUP.md).
+
+For a standalone Git review, commit, push, or PR/MR request, follow [Git delivery](references/GIT-DELIVERY.md) and report the result. Commit, push, PR/MR publication, comments, and tracker updates each require explicit authorization.
 
 ## 1. Establish the change context
 
@@ -42,4 +46,4 @@ Run focused project checks and inspect the results, including affected generated
 
 Report the change, check results, knowledge locations, and unresolved limits. If no knowledge or decision update is needed, say why.
 
-Use `project-prose` for technical prose and `project-git` for requested Git or PR/MR delivery. If a companion is unavailable, follow project rules for its required checks and report any remaining delivery dependency.
+Use `project-prose` for technical prose. Follow [Git delivery](references/GIT-DELIVERY.md) when Git review or delivery is requested. Protect unrelated changes, inspect the staged diff before committing, verify the destination before pushing, and verify the hosted result after publication. A commit-only request ends after local verification.

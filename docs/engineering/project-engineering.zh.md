@@ -1,8 +1,8 @@
-# Project Engineering 怎样修改项目并留下可用的工程知识
+# Project Engineering 项目约定、工程实施与 Git 交付
 
 [English](project-engineering.md) | 简体中文 · [全部指南](../README.zh.md)
 
-`project-engineering` 适合让助手进入一个已有项目，完成有边界的实现任务。它会先弄清项目允许怎样修改，找到可复用的实现，确认应该编辑哪个源文件，再执行改动和验证。完成后，后续维护者需要知道的约束也应留在项目里。
+`project-engineering` 可以实现范围明确的项目改动、建立项目约定，也可以审查和交付 Git 改动。它会先弄清项目允许怎样修改，找到可复用的实现，确认应该编辑哪个源文件，再执行改动和验证。完成后，后续维护者需要知道的约束也应留在项目里。
 
 这份说明依据[执行指令](../../skills/engineering/project-engineering/SKILL.md)和[工程知识治理规则](../../skills/engineering/project-engineering/references/PROJECT-GOVERNANCE.md)。下面的导出功能仅用作教学示例，路径需要换成你的项目路径。
 
@@ -59,4 +59,21 @@ $skills:project-engineering
 
 检查 CSV 导出示例时，你需要确认字段和权限符合请求，相关测试覆盖了改动，生成物与源文件一致。打开助手提到的工程文档，应能找到有用的限制和依据，而不是一份复制代码目录的清单。
 
-只要求只读调查时，结果应留在对话中，文件保持不变。commit、push 和发布 PR 需要各自的授权。外部 `pr` 技能负责正文，标题遵循项目约定。已授权的创建或更新操作使用平台工具，并核实平台结果。保存正文不代表已经发布 PR。需要专门处理理由、技术文字或提交时，可继续阅读[工程决策](project-adr.zh.md)、[技术写作](project-prose.zh.md)和[Git 操作](project-git.zh.md)。
+只读调查会在对话中报告结果，文件保持原样。决策和技术文字分别见[工程决策](project-adr.zh.md)和[技术写作](project-prose.zh.md)。
+
+## 项目启动与 Git 交付
+
+如果已保存的提示词使用 `$project-git`，请参照[迁移指南](project-git.zh.md)替换调用方式。
+
+新项目启动或你要求建立项目约定时，助手先查现有规则，为缺项拟一条简短的 Git 约定，经你确认后写入 `AGENTS.md`。默认建议用工作分支。如果已有贡献指南负责这条规则，直接链接原文。详见[项目启动参考](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md)。
+
+也可以在已有项目里单独用这个 Skill 审查或提交。例如，仓库没有 `AGENTS.md`，近期提交一直用格式一致的英文标题，当前在工作分支上：
+
+```text
+$skills:project-engineering
+只提交登录超时修复，把无关改动留在工作树。
+```
+
+助手沿用项目的英文标题约定，报告本地提交。格式与语言依次遵循本次要求、项目规则和工具配置、近期一致的提交历史。语言仍无依据时用中文。日常提交不写项目约定。若当前在默认分支，而本次请求和项目规则都未明确选哪种分支做法，助手会先问一次。无法确认哪些改动属于本次任务时也会问。
+
+提交、推送、发布 PR/MR、评论和修改工单各需明确授权。发布 PR/MR 时，正文使用已安装的上游 [pr 技能](pr.zh.md)，发布后在托管平台核实结果。详见[Git 交付参考](../../skills/engineering/project-engineering/references/GIT-DELIVERY.md)。

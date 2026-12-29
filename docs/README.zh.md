@@ -4,7 +4,7 @@
 
 这个集合里的 Skill 会指导 AI 助手怎样处理任务。你提出同一个请求，助手应当按相应规则调查、执行和检查结果。安装 Skill 只是让这些指令可被调用，外部服务连接和文件操作权限仍由你的 Agent 环境提供。
 
-先想清楚你要得到什么。需要检查是否还有关键缺口时，可以用 `clarify`，之后直接回答或在原有授权范围内继续原始任务。要修改项目并留下后续能用的工程知识，可以从 `project-engineering` 开始。要把会话整理成独立专题，再用 `recap`。文件产物和操作范围取决于所选 Skill 与任务授权。
+先想清楚你要得到什么。需要检查是否还有关键缺口时，可以用 `clarify`，之后直接回答或在原有授权范围内继续原始任务。实现改动、保留工程知识、建立项目约定、审查差异或按授权交付 Git 改动，可以用 `project-engineering`。要把会话整理成独立专题，再用 `recap`。文件产物和操作范围取决于所选 Skill 与任务授权。
 
 ## 每个 Skill 具体做什么，会留下什么
 
@@ -13,9 +13,8 @@
 | [clarify](thinking/clarify.zh.md) | 先明确真正要解决的问题 | 有缺口时只问一个问题，否则直接回答或继续已授权的任务，没有默认文件 |
 | [wait-what](thinking/wait-what.zh.md) | 重新理解没听懂的说明 | 补齐上下文、逻辑明确、术语一致的重新解释，没有默认文件 |
 | [karpathy-guidelines](thinking/karpathy-guidelines.zh.md) | 控制工作范围，核实假设和结果 | 原任务的代码、文档或答案，没有固定产物目录 |
-| [project-engineering](engineering/project-engineering.zh.md) | 按项目规则实现功能、修复或迁移 | 相关源文件和测试，必要时更新工程知识及决策 |
+| [project-engineering](engineering/project-engineering.zh.md) | 实施改动、建立项目约定、审查差异或交付 Git 改动 | 改动和验证结果、已确认的约定、审查发现或获批的交付结果 |
 | [project-adr](engineering/project-adr.zh.md) | 保存长期提案与选择，接续议题并维护记录 | 项目 ADR 目录中的议题记录，包含否决理由、未决问题、状态和链接 |
-| [project-git](engineering/project-git.zh.md) | 审查改动、拆分提交、按授权推送 | 审查说明、本地提交哈希或推送结果，取决于授权 |
 | [project-prose](engineering/project-prose.zh.md) | 让技术说明脱离聊天也能读懂 | 指定文档或注释的更新，或只读审查意见 |
 | [pr](engineering/pr.zh.md) | 根据真实 diff 和验证结果写 PR 正文 | 对话草稿，或你指定的 `PR.md` 等文件 |
 | [retro](engineering/retro.zh.md) | 复盘一次编码会话中的 Agent 环境 | 按严重程度排序的改进建议，不修改代码 |
@@ -55,13 +54,13 @@ $skills:project-engineering
 
 设计议题具有长期价值时，`project-adr` 就在讨论中保存理由、已评估方案、未决问题和替代关系，尚未选定或实施时也可以记录。`project-engineering` 在选择方案前读取相关记录，并随实现变化同步。目标项目没有约定时，默认记录放在 `docs/adr/`。本集合自己的记录使用 `docs/agents/adr/`，不会因此要求所有项目使用同一路径。
 
-代码和说明准备好以后，你可以让 `project-git` 先审查，再明确决定是否 commit 或 push。需要评审正文时再调用外部 `pr`。一次小改动不需要把所有 Skill 依次运行一遍。
+代码和说明准备好以后，你可以让 `project-engineering` 先审查，再明确决定是否 commit 或 push。需要评审正文时再调用外部 `pr`。一次小改动不需要把所有 Skill 依次运行一遍。
 
 ## 外部服务和知识库有什么额外条件
 
 Firecrawl 和 TinyFish 指南依赖相应 MCP 连接。MCP 是 Agent 调用外部工具的连接方式，安装文字指令不能替代连接。读取结果默认可以留在对话里。要求 CSV 或 JSON 时，要明确保存路径，助手也需要能写入本地文件。
 
-Context7、PR、retro 和 writing-for-agents 来自外部项目，需要单独安装，具体命令在各自指南中。本集合有 10 个内置 Skill，四个子模块只是上游引用。它们设置 `update = none`，正常情况下不检出上游完整内容。在 GitHub 上点击子模块会打开上游仓库的固定提交，指南保留直达具体 Skill 子目录的链接。
+Context7、PR、retro 和 writing-for-agents 来自外部项目，需要单独安装，具体命令在各自指南中。四个子模块只是上游引用。它们设置 `update = none`，正常情况下不检出上游完整内容。在 GitHub 上点击子模块会打开上游仓库的固定提交，指南保留直达具体 Skill 子目录的链接。
 
 `recap` 操作独立知识库。它的初始化、候选检查和正式发布可能创建 Git 提交。验证保存结果后，已配置私有仓库时，[GitHub 同步](knowledge/recap.zh.md#同步到私有-github-仓库)会推送正式分支的完整历史；没有远端时，recap 先问一次是否创建。要跳过同步，请明确要求「只存本地」。只想先看内容时，应明确要求未提交草稿。查询正式知识也可能更新缓存或锁文件，严格只读任务需要先核对访问方式。
 
