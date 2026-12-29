@@ -2,7 +2,7 @@
 
 English | [简体中文](project-engineering.zh.md) · [All guides](../README.md)
 
-`project-engineering` helps an assistant complete a bounded implementation task in an existing project. It establishes the rules, reusable implementation, authoritative editing location, and validation before making changes. Knowledge that future maintainers need should remain in the project after the conversation ends.
+`project-engineering` helps an assistant implement a bounded change, establish project conventions, or review and deliver Git changes. It establishes the rules, reusable implementation, authoritative editing location, and validation before making changes. Knowledge that future maintainers need should remain in the project after the conversation ends.
 
 This guide follows the [execution instructions](../../skills/engineering/project-engineering/SKILL.md) and [knowledge-governance reference](../../skills/engineering/project-engineering/references/PROJECT-GOVERNANCE.md). The export feature below is a teaching example. Replace its paths with your project's paths.
 
@@ -59,4 +59,19 @@ Expect an inspectable diff, commands actually run with results, and locations of
 
 For the CSV example, verify the requested fields and permissions, relevant tests, and synchronized generated artifacts. Open any reported engineering document. It should explain useful constraints and evidence rather than repeat a directory listing.
 
-A read-only investigation leaves files unchanged and reports findings in chat. Commits, pushes, and PR publication require their own authorization. The external `pr` skill prepares the body; titles follow project conventions, and authorized creation or updates use platform tools with a verified result. A saved body alone is not a published PR. Continue with [project-adr](project-adr.md), [technical writing](project-prose.md), or [Git operations](project-git.md) for those responsibilities.
+A read-only investigation leaves files unchanged and reports findings in chat. Use [project-adr](project-adr.md) for decisions and [project-prose](project-prose.md) for technical writing.
+
+## Project startup and Git delivery
+
+For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short Git convention for approval before writing it to `AGENTS.md`. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
+
+You can also use this skill for a review or a local commit in an existing project. For example, in a repository with no `AGENTS.md`, consistent English commit history, and a current work branch:
+
+```text
+$skills:project-engineering
+Commit only the login timeout fix. Leave the unrelated edits in the working tree.
+```
+
+The assistant uses the project's English title convention and reports the local commit. Format and language follow the task request, project rules and tooling, then consistent recent history. An unresolved language falls back to Chinese. Routine commits do not write project conventions. On the default branch, if neither the request nor project rules settle the branch choice, the assistant asks once. It also asks if it cannot identify the task's changes.
+
+Commits, pushes, PR/MR publication, comments, and tracker edits each require explicit authorization. For PR/MR publication, use the installed upstream [pr skill](pr.md) for the body and verify the result on the hosting platform. See [Git delivery](../../skills/engineering/project-engineering/references/GIT-DELIVERY.md).

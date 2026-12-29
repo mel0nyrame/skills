@@ -12,15 +12,14 @@
 
 | Skill | 用途 |
 | --- | --- |
-| [project-engineering](docs/engineering/project-engineering.zh.md) | 实现项目改动，保存工程知识，同步受影响的决策。 |
+| [project-engineering](docs/engineering/project-engineering.zh.md) | 实现项目改动，保存工程知识，审查差异并按授权交付 Git 改动。 |
 | [project-adr](docs/engineering/project-adr.zh.md) | 保存长期设计讨论，维护选择、否决理由、生命周期和替代关系。 |
-| [project-git](docs/engineering/project-git.zh.md) | 审查工作树、拆分提交，并按用户授权推送。 |
 | [project-prose](docs/engineering/project-prose.zh.md) | 编写和审查自足的技术文字，保留完整契约。 |
 | [pr ↗](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr) | 外部推荐，指向 Matt Pocock 的上游 PR Skill。[使用指南](docs/engineering/pr.zh.md) · [子模块](skills/engineering/pr)。 |
 | [retro ↗](https://github.com/mattpocock/skills/tree/main/skills/engineering/retro) | 外部推荐，指向 Matt Pocock 的上游复盘 Skill。[使用指南](docs/engineering/retro.zh.md) · [子模块](skills/engineering/retro)。 |
 | [writing-for-agents ↗](https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents) | 外部推荐，指向 Matt Pocock 的上游 Agent 文档写作 Skill。[使用指南](docs/engineering/writing-for-agents.zh.md) · [子模块](skills/engineering/writing-for-agents)。 |
 
-四个 `project-*` Skill 组成一套项目工程工具，分别负责实现与知识维护、长期决策、Git 交付和技术文字。每个 Skill 也可以单独使用。
+三个 `project-*` Skill 分别负责工程实施与 Git 交付、长期决策和技术文字。每个 Skill 也可以单独使用。
 
 ### 思考与澄清
 
@@ -115,9 +114,9 @@ codex plugin add skills@mel0nyrame-skills
 - `clarify` 在仍有关键缺口时只问一个问题并等待回复。已有上下文充分时，它在同一轮直接回答，或在原有授权范围内继续原始任务。
 - `wait-what` 仅由用户显式调用，使用用户当前的语言重新解释回答，不依赖词汇表文件或外部服务。
 - `recap` 仅由用户显式调用。保留 `disable-model-invocation: true` 和 Codex 禁止隐式调用的设置。
-- `project-git` 分别检查 commit、push 和 PR/MR 操作的授权。先检查项目规则和稳定的结构化提交历史，再决定是否使用中文默认说明。用户对本次任务的明确要求优先。
+- `project-engineering` 分别检查 commit、push 和 PR/MR 操作的授权。先检查项目规则和稳定的结构化提交历史，再决定是否使用中文默认说明。用户对本次任务的明确要求优先。
 - `project-adr` 优先遵守目标项目约定；创建与维护条件见[使用指南](docs/engineering/project-adr.zh.md)。默认检查器接受完整的英文或中文结构，并保留归档排除规则。
-- `project-engineering` 和 `project-git` 的 PR/MR 正文编写依赖单独安装的上游 `pr`。依赖缺失时报告缺口，不静默安装。
+- `project-engineering` 的 PR/MR 正文编写依赖单独安装的上游 `pr`。依赖缺失时报告缺口，不静默安装。
 - Firecrawl 和 TinyFish Skill 需要分别配置对应 MCP 服务。项目仅提供 Skill 和依赖元数据，不包含服务配置或凭据。
 
 ## 维护

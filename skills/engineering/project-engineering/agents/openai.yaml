@@ -1,6 +1,6 @@
 interface:
   display_name: "Project Engineering"
-  short_description: "Implement changes, preserve knowledge, and maintain decisions"
-  default_prompt: "Use $project-engineering to read related decisions, establish project rules and change entry points, preserve durable design progress, implement and validate the authorized change, and synchronize project knowledge."
+  short_description: "Implement, review, and deliver project changes"
+  default_prompt: "Use $project-engineering to follow project rules, validate changes, preserve useful project knowledge, and perform the Git review or delivery I request."
 policy:
   allow_implicit_invocation: true
