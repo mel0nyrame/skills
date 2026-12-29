@@ -1,4 +1,4 @@
-# Project Engineering 怎样修改项目并留下可用的工程知识
+# Project Engineering 项目约定、工程实施与 Git 交付
 
 [English](project-engineering.md) | 简体中文 · [全部指南](../README.zh.md)
 
@@ -62,6 +62,8 @@ $skills:project-engineering
 只读调查会在对话中报告结果，文件保持原样。决策和技术文字分别见[工程决策](project-adr.zh.md)和[技术写作](project-prose.zh.md)。
 
 ## 项目启动与 Git 交付
+
+如果已保存的提示词使用 `$project-git`，请参照[迁移指南](project-git.zh.md)替换调用方式。
 
 新项目启动或你要求建立项目约定时，助手先查现有规则，为缺项拟一条简短的 Git 约定，经你确认后写入 `AGENTS.md`。默认建议用工作分支。如果已有贡献指南负责这条规则，直接链接原文。详见[项目启动参考](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md)。
 

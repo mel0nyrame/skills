@@ -1,4 +1,4 @@
-# Project Engineering for implementation and useful project knowledge
+# Project Engineering for project conventions, implementation, and Git delivery
 
 English | [简体中文](project-engineering.zh.md) · [All guides](../README.md)
 
@@ -62,6 +62,8 @@ For the CSV example, verify the requested fields and permissions, relevant tests
 A read-only investigation leaves files unchanged and reports findings in chat. Use [project-adr](project-adr.md) for decisions and [project-prose](project-prose.md) for technical writing.
 
 ## Project startup and Git delivery
+
+If your saved prompts use `$project-git`, see the [migration guide](project-git.md) for the replacement invocation.
 
 For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short proposal for missing Git conventions before writing the approved rule to `AGENTS.md`. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
 

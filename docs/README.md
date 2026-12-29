@@ -4,7 +4,7 @@ English | [简体中文](README.zh.md) · [Installation](../README.md#install)
 
 These skills guide how an AI assistant investigates, performs, and checks a task. Installation makes instructions callable; external connections and file permissions still come from your agent environment.
 
-Start with the result you need. `clarify` checks whether a focused clarification round is needed, then answers or continues the original task within its existing authorization. `project-engineering` implements a project change and preserves useful engineering knowledge. `recap` turns conversations into independent topics. File outputs and operational effects depend on the selected skill and the task's authorization.
+Start with the result you need. `clarify` checks whether a focused clarification round is needed, then answers or continues the original task within its existing authorization. `project-engineering` implements changes, preserves engineering knowledge, establishes project conventions, reviews diffs, and delivers authorized Git changes. `recap` turns conversations into independent topics. File outputs and operational effects depend on the selected skill and the task's authorization.
 
 ## Tasks and actual deliverables
 
