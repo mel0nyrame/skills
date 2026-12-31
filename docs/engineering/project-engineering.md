@@ -61,11 +61,17 @@ For the CSV example, verify the requested fields and permissions, relevant tests
 
 A read-only investigation leaves files unchanged and reports findings in chat. Use [project-adr](project-adr.md) for decisions and [project-prose](project-prose.md) for technical writing.
 
+## Coordinating other implementers
+
+An assistant coordinating other implementers verifies branches, worktrees, integration, and evidence, and defaults to read-only verification. It edits project files directly only to resolve necessary integration-branch merge conflicts, without adding new behavior. Other changes, including fixes, ADR updates, and approved, verifiable retro improvements within scope, go to the implementer. The user decides whether to merge a PR/MR; coordinate before renaming a shared or already-pushed branch.
+
+PR/MR delivery follows the active workflow's draft timing, including opening a draft before final review when the workflow calls for it. For tracker workflows that close tickets through PRs or when you request a PR, after the first ticket merges into the integration branch, push and open a draft PR when push and draft creation are each authorized, retaining closing references and reusing an existing draft. Draft status does not mean acceptance. Final body updates, comments, and conversion to ready-for-review each require separate authorization. Formal delivery still requires integration verification, two independent final reviews, and cleared blockers. See [Git delivery](../../skills/engineering/project-engineering/references/GIT-DELIVERY.md).
+
 ## Project startup and Git delivery
 
 If your saved prompts use `$project-git`, see the [migration guide](project-git.md) for the replacement invocation.
 
-For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short proposal for missing Git conventions before writing the approved rule to `AGENTS.md`. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
+For a new project or when you ask to establish conventions, the assistant checks existing rules and shows you a short proposal for missing Git conventions before writing the approved rule to `AGENTS.md` when the task authorizes project writes; otherwise it hands the confirmed change to an implementer or reports the proposal. It recommends a work branch by default and links to an existing contribution guide if that guide already owns the rule. See [project startup](../../skills/engineering/project-engineering/references/PROJECT-STARTUP.md).
 
 You can also use this skill for a review or a local commit in an existing project. For example, in a repository with no `AGENTS.md`, a consistent history of structured English commit titles, and a current work branch:
 

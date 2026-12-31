@@ -27,4 +27,6 @@ For an authorized push, follow project pre-push rules and verify the remote, tar
 
 Use the installed upstream [pr skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr) for the body and project conventions for the title. Report missing writing guidance or platform access as an incomplete delivery step. Retain the prepared body if the platform is unavailable. Use platform tools for the requested repository, base, head, and action, then read back the hosted result.
 
+Follow the active workflow's draft PR/MR timing, including opening a draft before final review when a workflow such as `implement-spec` calls for it. Push and create the draft only when each action is authorized, preserve the workflow's closing references, and reuse an existing draft for the same delivery. Draft status does not mean acceptance. Final body updates, comments, and conversion from draft to ready-for-review each require separate authorization. Formal delivery still requires the workflow's integration verification and final reviews, with blockers cleared.
+
 For separately authorized tracker updates, preserve existing content and link actual tickets, verified commits, checks, and confirmed PR/MR URLs as needed. Apply tracker status changes according to the project's acceptance evidence and workflow.

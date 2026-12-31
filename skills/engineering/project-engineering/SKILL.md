@@ -9,6 +9,8 @@ For a new project or an explicit request to establish project conventions, follo
 
 For a standalone Git review, commit, push, or PR/MR request, follow [Git delivery](references/GIT-DELIVERY.md) and report the result. Commit, push, PR/MR publication, comments, and tracker updates each require explicit authorization.
 
+When coordinating other implementers, also apply the [coordinator scope](#coordinating-delegated-work) and follow [Git delivery](references/GIT-DELIVERY.md#publish-or-update-a-prmr) for draft timing and final gates.
+
 ## 1. Establish the change context
 
 Follow the instructions and documentation entry points for each affected subtree. Inspect the implementation and callers to identify the editing entry point, reusable code, and focused check. Expand the investigation when the change crosses architecture, generation, infrastructure, or data boundaries.
@@ -47,3 +49,11 @@ Run focused project checks and inspect the results, including affected generated
 Report the change, check results, knowledge locations, and unresolved limits. If no knowledge or decision update is needed, say why.
 
 Use `project-prose` for technical prose. Follow [Git delivery](references/GIT-DELIVERY.md) when Git review or delivery is requested. Protect unrelated changes, inspect the staged diff before committing, verify the destination before pushing, and verify the hosted result after publication. A commit-only request ends after local verification.
+
+## Coordinating delegated work
+
+This section applies only to the agent coordinating other implementers, not to implementers or standalone users.
+
+Verify branches, worktrees, integration, and evidence, and default to read-only verification. Directly edit project files only to resolve necessary integration-branch merge conflicts, without adding new behavior. Delegate other project changes, including fixes, ADR updates, and approved, verifiable retro improvements within the current scope, to the implementer. The user decides whether to merge a PR/MR; coordinate before renaming a shared or already-pushed branch.
+
+For tracker workflows that close tickets through PRs/MRs or when the user requests a PR/MR, follow [Git delivery](references/GIT-DELIVERY.md#publish-or-update-a-prmr). After the first ticket merges into the integration branch, push and open a draft PR/MR when push and draft creation are each authorized, retaining closing references and reusing an existing draft. Final body updates, comments, and conversion to ready-for-review each require separate authorization. Formal delivery still requires integration verification, two independent final reviews, and cleared blockers.
