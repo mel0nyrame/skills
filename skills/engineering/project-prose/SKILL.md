@@ -49,3 +49,9 @@ Use direct present-tense statements, explicit actors, and one main action per se
 Read the complete document without the old passage or chat. Check related passages, resolve retained references, and inspect the diff for lost obligations, duplicated reasons, or unsupported claims. Run the documentation, generation, translation, lint, and behavior checks applicable to the changed surface.
 
 Report the edits, checks actually run, and unresolved facts or deferred work.
+
+## 5. Report and hand off
+
+When resuming an interrupted review or edit, inspect the actual files, diff, and check results instead of assuming earlier changes were saved. For a handoff, report the conclusion, state or version, evidence location, unresolved facts or risks, and next step. Keep full diffs, logs, and verification output at their canonical evidence location instead of repeating them. Distinguish drafted, edited, verified, and delivered prose.
+
+Reviewing or editing prose does not authorize applying retro suggestions or other project changes. Retro suggestions require separate approval and follow the active workflow's implementer and coordinator permissions; shared skills, global configuration, and cross-project suggestions are reported separately. Repeated repairs follow the [repair budget](../project-engineering/references/COLLABORATION.md#repair-budget) and revalidate the assumption instead of repeating an unchanged attempt. Keep operational round counts and process history in the handoff or evidence record, not in durable technical prose.
