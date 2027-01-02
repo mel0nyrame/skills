@@ -51,3 +51,9 @@ There is no default `review.md`, replacement README, or personal glossary. Addit
 Read the file alone, without the chat. It should identify the reader, prerequisites, real behavior, and failure handling. Links should lead to actual repository files or declared external sources. Inspect the diff for preserved obligations. A required permission check must not become an optional recommendation.
 
 Relevant, verifiable history and alternatives can remain. Removing every historical word or qualifier is not an accuracy test. The [execution instructions](../../skills/engineering/project-prose/SKILL.md) describe the review method; the [project-adr guide](project-adr.md) explains maintenance of lasting reasons.
+
+## Reporting and permissions
+
+When resuming an interrupted review or edit, inspect the actual files, diff, and check results instead of assuming earlier changes were saved. For a handoff, report the conclusion, state or version, evidence location, unresolved facts or risks, and next step. Keep full diffs, logs, and verification output at their canonical evidence location instead of repeating them. Keep operational round counts and process history in the handoff or evidence record, not in durable technical prose.
+
+Reviewing or editing prose does not authorize applying retro suggestions or other project changes. Retro suggestions need separate approval and follow the active workflow's implementer and coordinator permissions; shared skills, global configuration, and cross-project suggestions are reported separately. Repeated repairs follow the [repair budget](../../skills/engineering/project-engineering/references/COLLABORATION.md#repair-budget) and revalidate the assumption instead of repeating an unchanged attempt.
